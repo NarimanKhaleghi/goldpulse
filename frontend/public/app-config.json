@@ -1,4 +1,4 @@
 {
-  "apiBaseUrl": "",
+  "apiBaseUrl": "https://goldpulse-worker.narimankhaleghi.workers.dev",
   "comment": "Set apiBaseUrl to your deployed Worker URL, e.g. https://goldpulse-worker.YOUR-SUBDOMAIN.workers.dev — no rebuild needed, just edit and redeploy Pages (or commit this file). Empty value = same-origin API (useful when serving the UI from the Worker itself)."
 }
