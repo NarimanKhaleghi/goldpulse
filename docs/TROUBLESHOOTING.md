@@ -1,10 +1,66 @@
 # TROUBLESHOOTING.md — عیب‌یابی سریع
 
+## سه خطای رایج npm روی سیستم خودتان (قبل از هر چیز این‌ها را رفع کنید)
+
+این سه خطا مربوط به محیط محلی شماست، نه به کد repo (روی CI با Node 20 همه‌ی ۶۵ تست و build سبز است):
+
+### ۱) `npm test` → فقط `Bus error`
+
+`node_modules` خراب است (معمولاً یک `npm install` نیمه‌کاره که با Ctrl+C قطع شده) یا thread-pool ویتست روی سیستم شما کرش می‌کند. هر دو با این درمان حل می‌شود (config فعلی repo هم `pool: "forks"` دارد که خودش مصون از این کرش است):
+
+```bash
+cd ~/Downloads/goldpulse
+rm -rf node_modules package-lock.json frontend/node_modules worker/node_modules
+npm install --include=optional --no-audit --no-fund
+npm --prefix frontend install --include=optional --no-audit --no-fund
+npm --prefix worker install --include=optional --no-audit --no-fund
+npm test
+```
+
+### ۲) `TS1010: '*/' expected` در `node_modules/postcss/lib/postcss.d.ts`
+
+فایل `postcss.d.ts` روی سیستم شما **ناقص دانلود/استخراج شده** (در نسخه سالم، جمله‌ی «Indicates that PostCSS should add annotation comments…» چند خط ادامه دارد). نصب مجدد کامل درستش می‌کند:
+
+```bash
+cd ~/Downloads/goldpulse
+rm -rf frontend/node_modules
+npm --prefix frontend install --include=optional --no-audit --no-fund
+npm --prefix frontend run typecheck
+```
+
+### ۳) `The package "@cloudflare/workerd-linux-64" could not be found` هنگام `wrangler login/deploy`
+
+باینری پلتفرم workerd نصب نشده است. دو علت رایج: npm جدید (۱۱.۱۹+) اسکریپت‌های postinstall را تا وقتی تأیید نشوند اجرا نمی‌کند، یا تنظیم `omit=optional` فعال است.
+
+```bash
+# ۱) ببینید optional ها حذف می‌شوند یا نه:
+npm config get omit        # اگر کلمه optional در خروجی بود:
+npm config delete omit
+
+# ۲) اجازه‌ی اجرای اسکریپت‌های نصب:
+npm install-scripts ls
+npm install-scripts approve esbuild
+npm install-scripts approve workerd
+
+# ۳) نصب مجدد worker:
+cd ~/Downloads/goldpulse/worker
+rm -rf node_modules
+npm install --include=optional --no-audit --no-fund
+npx wrangler --version     # باید مثل 4.169.0 جواب بدهد
+```
+
+اگر باز هم همان خطا آمد، باینری را مستقیم نصب کنید (شماره نسخه باید با workerd نصب‌شده یکی باشد؛ از `npm ls workerd` بگیرید — در repo فعلی `1.20261127.1` است):
+
+```bash
+npm install --include=optional --no-save @cloudflare/workerd-linux-64@1.20261127.1
+```
+
 ## داشبورد: «اتصال به API برقرار نشد»
 
 1. `frontend/public/app-config.json` → `apiBaseUrl` را با URL واقعی Worker پر کنید و push کنید.
 2. Worker را باز کنید: `curl https://...workers.dev/api/health` → اگر `{"ok":true}` برگرداند، مشکل از CORS است: در `wrangler.toml` مقدار `ALLOWED_ORIGINS` را با دامنه Pages ست کنید و `wrangler deploy`.
 3. اگر `/api/snapshot` → `503 NO_SNAPSHOT_YET`: اولین چرخه Cron هنوز اجرا نشده یا خطا داشته — چند دقیقه صبر کنید و در تب «وضعیت سیستم» وضعیت منابع را ببینید.
+4. صفحه‌ی Pages محتوای README را نشان می‌دهد (نه برنامه) → Settings → Pages → Source را روی **GitHub Actions** بگذارید و workflow «Deploy frontend to GitHub Pages» را از تب Actions دستی اجرا کنید (docs/DEPLOYMENT-FA.md گام ۳).
 
 ## یک منبع مدام Failed است
 
