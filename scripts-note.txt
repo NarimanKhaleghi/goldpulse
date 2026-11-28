@@ -1,1 +1,0 @@
-Push-ready tree. See ../download/push-commands.txt for exact git commands.
