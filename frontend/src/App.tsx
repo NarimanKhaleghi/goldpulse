@@ -57,7 +57,7 @@ export default function App() {
     };
   }, []);
 
-  const feed = useSnapshot(apiBase);
+  const feed = useSnapshot(apiBase, cfgReady);
   const snapshot = feed.snapshot;
   const changeTab = (t: TabId) => {
     window.location.hash = `/${t}`;

@@ -43,7 +43,9 @@ npx wrangler login          # browser opens; click Allow
 npx wrangler deploy         # creates Worker + Cron Trigger + Durable Object
 ```
 
-The output prints your URL, e.g. `https://goldpulse-worker.<subdomain>.workers.dev` — **keep it**.
+The output prints the Worker hostnames, e.g. `https://goldpulse-worker.<subdomain>.workers.dev`.
+If that hostname is broken for your account, attach a custom domain (see §5) and use it instead —
+this deployment uses `https://goldpulse.thepm.ir`.
 
 ### Recommended right after deploying
 
@@ -53,30 +55,43 @@ npx wrangler secret put ADMIN_TOKEN     # enter a long random string
 
 # Restrict CORS to your Pages origin
 # edit ALLOWED_ORIGINS in worker/wrangler.toml, e.g.
-# ALLOWED_ORIGINS = "https://NarimanKhaleghi.github.io,http://localhost:5173"
+# ALLOWED_ORIGINS = "https://narimankhaleghi.github.io,http://localhost:5173,http://localhost:4173,https://goldpulse.thepm.ir"
 # then run: npx wrangler deploy
 ```
 
-Verify: `curl https://goldpulse-worker.<subdomain>.workers.dev/api/health` → `{"ok":true,...}`
+Verify: `curl https://goldpulse.thepm.ir/api/health` → `{"ok":true,...}`
 After one minute `/api/snapshot` should be populated (the cron fires every minute).
 Cron status: Cloudflare dashboard → Workers → goldpulse-worker → Triggers.
 
 ## 3) Deploy the frontend to GitHub Pages (owner-account step)
 
-1. Open the repo on GitHub → `Settings → Pages`.
-2. Under **Source** choose **GitHub Actions** (not "deploy from a branch").
-3. Done. `.github/workflows/pages.yml` builds & publishes the frontend on every push to `main`.
-   URL: `https://<username>.github.io/goldpulse/`
+This repository currently uses the legacy **Deploy from a branch** source (`main` / root).
+Publish the built app into the repository root:
+
+```bash
+./scripts/publish-pages.sh
+git add index.html assets fonts icons app-config.json manifest.webmanifest sw.js workbox-*.js .nojekyll
+git commit -m "build: publish dashboard to repository root"
+git push
+```
+
+URL: `https://<username>.github.io/goldpulse/`
+
+Alternative: set `Settings → Pages → Source` to **GitHub Actions**. Then
+`.github/workflows/pages.yml` builds and publishes `frontend/dist` on every push, and the publish
+script becomes optional. The workflow detects the legacy mode and skips itself, so it never shows a
+false failure while the branch source is active.
 
 ### Point the frontend at your Worker
 
 Edit `frontend/public/app-config.json`:
 
 ```json
-{ "apiBaseUrl": "https://goldpulse-worker.<subdomain>.workers.dev" }
+{ "apiBaseUrl": "https://goldpulse.thepm.ir" }
 ```
 
-Commit + push → Pages redeploys. (Without this, the dashboard shows "cannot reach API".)
+Commit + push, then re-run `scripts/publish-pages.sh` if Pages is on the branch source.
+(Without this, the dashboard shows "cannot reach API".)
 
 ## 4) CI
 
@@ -86,6 +101,9 @@ Commit + push → Pages redeploys. (Without this, the dashboard shows "cannot re
 
 - Pages: `Settings → Pages → Custom domain`
 - Worker: Cloudflare dashboard → Workers → goldpulse-worker → Settings → Domains & Routes
+
+A Worker custom domain is also the workaround when the account's `*.workers.dev` hostname returns
+HTTP 500 with Cloudflare error 1101. The custom domain serves the same Worker directly.
 
 ## 6) PWA
 
@@ -106,6 +124,6 @@ Apply with `npx wrangler deploy`.
 
 ```
 clone → npm test → wrangler login → wrangler deploy → (secret + CORS) →
-GitHub Settings → Pages → Source: GitHub Actions →
+publish-pages.sh (branch source) or Pages → Source: GitHub Actions →
 app-config.json ← Worker URL → push → dashboard is live
 ```

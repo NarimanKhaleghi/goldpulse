@@ -1,7 +1,7 @@
 # API.md
 
-Base URL (default): `https://goldpulse-worker.<your-subdomain>.workers.dev`
-Set your Pages origin in `ALLOWED_ORIGINS` (wrangler.toml) for browser CORS.
+Base URL: `https://goldpulse.thepm.ir` (custom domain; the `*.workers.dev` hostname is not used).
+`ALLOWED_ORIGINS` in `wrangler.toml` lists the browser origins allowed by CORS.
 
 ## GET /api/snapshot
 

@@ -21,22 +21,48 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      build_type: ${{ steps.pages.outputs.build_type }}
     steps:
       - uses: actions/checkout@v4
+
+      # This repository may be configured with the legacy "Deploy from a
+      # branch" source (the built site is committed to the root by
+      # scripts/publish-pages.sh). In that mode the Actions deployment must
+      # not run - otherwise every push shows a failed Pages workflow.
+      - name: Detect Pages source
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          bt=$(gh api "repos/${{ github.repository }}/pages" --jq '.build_type' 2>/dev/null)
+          [ -z "$bt" ] && bt="none"
+          echo "build_type=$bt" >> "$GITHUB_OUTPUT"
+          echo "Pages build_type: $bt"
+
       - uses: actions/setup-node@v4
+        if: steps.pages.outputs.build_type == 'workflow'
         with:
           node-version: 20
+
       - name: Install & build
+        if: steps.pages.outputs.build_type == 'workflow'
         run: |
           npm --prefix frontend ci --no-audit --no-fund
           npm --prefix frontend run build
+
       - uses: actions/configure-pages@v5
+        if: steps.pages.outputs.build_type == 'workflow'
+
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.build_type == 'workflow'
         with:
           path: frontend/dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.build_type == 'workflow'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

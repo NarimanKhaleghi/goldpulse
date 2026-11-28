@@ -36,16 +36,26 @@ Design rationale and the rejected alternatives (GitHub-commit-per-minute, KV-onl
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Free-plan quota math is in
 [COST-ANALYSIS.md](COST-ANALYSIS.md).
 
+## Live deployment
+
+- **Dashboard:** https://narimankhaleghi.github.io/goldpulse/
+- **API:** https://goldpulse.thepm.ir (`/api/health`, `/api/snapshot`)
+
+The Worker is served from the custom domain `goldpulse.thepm.ir`; `*.workers.dev` is not used.
+
 ## Quick start
 
 ```bash
 npm install && npm test                    # 65 tests, all green
 cd worker && npx wrangler login && npx wrangler deploy
-# → https://goldpulse-worker.<subdomain>.workers.dev
+# → prints the workers.dev hostname; attach a custom domain for a stable URL
 ```
 
-GitHub Pages: repo `Settings → Pages → Source: GitHub Actions` — the included workflow builds and
-publishes the frontend on push. Point the UI at your Worker via `frontend/public/app-config.json`.
+GitHub Pages: the repository currently uses the legacy **Deploy from a branch** source
+(`main` / root). `scripts/publish-pages.sh` builds the frontend and copies `frontend/dist` into the
+repository root, which is what Pages serves. If you switch `Settings → Pages → Source` to
+**GitHub Actions**, the included `pages.yml` workflow takes over and the script becomes optional.
+Point the UI at your Worker via `frontend/public/app-config.json`.
 
 Full zero-to-live guide: [docs/DEPLOYMENT-EN.md](docs/DEPLOYMENT-EN.md) · API reference:
 [docs/API.md](docs/API.md) · adding sources: [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md)
@@ -55,10 +65,10 @@ Full zero-to-live guide: [docs/DEPLOYMENT-EN.md](docs/DEPLOYMENT-EN.md) · API r
 | Group | Sources |
 |---|---|
 | Global XAUT/USDT | Bybit · OKX · Gate.io · Bitget · KuCoin · Wallex (+ Binance PAXG & Bitfinex XAUT/USD as references) |
-| Iranian digital gold 24k | Wallex XAUTTMN / PAXGTMN |
+| Iranian digital gold 24k | TGJU geram24 · Taline 24k (reference prices; no 24k platform is reachable from Cloudflare) |
 | Iranian platforms (18k) | Hamrahgold (sell) · Azki · Gerami |
 | Iranian references | TGJU (geram18/geram24, Rial) · Taline (18k/24k) |
-| USDT/IRR | Wallex USDTTMN |
+| USDT/IRR | TGJU `crypto-tether-irr` (Wallex is geo-blocked from Cloudflare) |
 
 Registered-but-disabled with documented reasons (bot protection / unreachable): Melligold,
 Digikala Gold, Nobitex, Laghleman, Bitpin, Ramzinex, OK-EX, Exir, Tabdeal, ArzDigital-API.

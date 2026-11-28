@@ -50,7 +50,7 @@ Footer (امضای سازنده) از `AUTHOR_FA` در constants می‌آید.
 
 ## تعیین آدرس API برای فرانت
 
-`frontend/public/app-config.json` → `{"apiBaseUrl": "https://goldpulse-worker.<subdomain>.workers.dev"}` — بدون rebuild؟ لازم است یک deploy جدید Pages (فایل استاتیک است)؛ همین یک فایل تغییر می‌کند. مقدار خالی = همان‌دامنه (وقتی UI را خود Worker سرو کند).
+`frontend/public/app-config.json` → `{"apiBaseUrl": "https://goldpulse.thepm.ir"}` — بدون rebuild؟ لازم است یک deploy جدید Pages (فایل استاتیک است)؛ همین یک فایل تغییر می‌کند. مقدار خالی = همان‌دامنه (وقتی UI را خود Worker سرو کند).
 
 ## فعال‌سازی منابع غیرفعال (digikala/melligold/nobitex/…)
 

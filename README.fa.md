@@ -31,15 +31,26 @@ Cron هر دقیقه  ──►  Cloudflare Worker (scheduled)
 
 دلیل انتخاب معماری و گزینه‌های ردشده (کامیت دقیقه‌ای گیت‌هاب، KV خالص) در [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) و محاسبه کامل سهمیه پلن رایگان در [COST-ANALYSIS.md](COST-ANALYSIS.md).
 
+## استقرار زنده
+
+- **داشبورد:** https://narimankhaleghi.github.io/goldpulse/
+- **API:** https://goldpulse.thepm.ir (`/api/health` و `/api/snapshot`)
+
+Worker روی دامنه‌ی اختصاصی `goldpulse.thepm.ir` سرو می‌شود؛ `*.workers.dev` استفاده نمی‌شود.
+
 ## شروع سریع
 
 ```bash
 npm install && npm test                     # ۶۵ تست، همه سبز
 cd worker && npx wrangler login && npx wrangler deploy
-# → https://goldpulse-worker.<subdomain>.workers.dev
+# → هاست workers.dev را چاپ می‌کند؛ برای آدرس پایدار یک دامنه اختصاصی وصل کنید
 ```
 
-GitHub Pages: در مخزن `Settings → Pages → Source: GitHub Actions` — workflow همراه پروژه هر push را build و منتشر می‌کند. آدرس Worker را در `frontend/public/app-config.json` بگذارید.
+GitHub Pages: مخزن فعلاً از منبع قدیمی **Deploy from a branch** (شاخه `main` / ریشه) استفاده می‌کند.
+اسکریپت `scripts/publish-pages.sh` فرانت‌اند را build می‌کند و `frontend/dist` را در ریشه‌ی مخزن
+می‌گذارد؛ همان چیزی که Pages سرو می‌کند. اگر `Settings → Pages → Source` را به **GitHub Actions**
+تغییر دهید، workflow موجود `pages.yml` کار را می‌گیرد و اسکریپت اختیاری می‌شود.
+آدرس Worker را در `frontend/public/app-config.json` بگذارید.
 
 راهنمای کامل صفر تا صد: [docs/DEPLOYMENT-FA.md](docs/DEPLOYMENT-FA.md) · مرجع API: [docs/API.md](docs/API.md) · افزودن منبع: [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md)
 
@@ -48,10 +59,10 @@ GitHub Pages: در مخزن `Settings → Pages → Source: GitHub Actions` — 
 | گروه | منابع |
 |---|---|
 | انس جهانی XAUT/USDT | Bybit · OKX · Gate.io · Bitget · KuCoin · Wallex (+ Binance PAXG و Bitfinex XAUT/USD به‌عنوان مرجع) |
-| طلای دیجیتال ۲۴ عیار ایران | Wallex — XAUTTMN / PAXGTMN |
+| طلای دیجیتال ۲۴ عیار ایران | TGJU گرم۲۴ · طلاین ۲۴ع (قیمت مرجع؛ هیچ پلتفرم ۲۴ عیار از Cloudflare در دسترس نیست) |
 | پلتفرم‌های طلا (۱۸ عیار) | همراه گلد (قیمت فروش) · ازکی سرمایه · گرمی |
 | مراجع بازار ایران | TGJU (گرم۱۸/گرم۲۴ ریالی) · طلاین (۱۸ع/۲۴ع) |
-| تتر/ریال | Wallex — USDTTMN |
+| تتر/ریال | TGJU `crypto-tether-irr` (والکس از Cloudflare بلاک است) |
 
 منابع ثبت‌شده ولی غیرفعال با دلیل مستند (بلاک ربات / عدم دسترسی): ملی گلد، دیجی‌کالا گلد، نوبیتکس، لقلقه‌من، بیت‌پین، رمزینکس، OK-EX، Exir، تب‌دیل، API ارزدیجیتال.
 **هیچ داده‌ای ساختگی نیست** — منبع بلاک‌شده تا تأیید زنده غیرفعال می‌ماند. گزارش کامل تحقیق: [SOURCES.md](SOURCES.md).

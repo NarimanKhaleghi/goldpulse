@@ -94,7 +94,10 @@ export function buildSnapshot(input: BuildInput): { snapshot: Snapshot; state: C
     { nowMs, maxAgeSec: input.freshnessSec }
   );
   const gold24Summary = summarize(
-    valued((q) => q.kind === "digital_gold" && q.purity === 24, (q) => Decimal.from(q.rial_per_gram ?? "0")),
+    valued(
+      (q) => (q.kind === "digital_gold" || q.kind === "gold_ref") && q.purity === 24,
+      (q) => Decimal.from(q.rial_per_gram ?? "0")
+    ),
     { nowMs, maxAgeSec: input.freshnessSec }
   );
   // Market-wide comparison view: everything converted to 18k-equivalent/gram.

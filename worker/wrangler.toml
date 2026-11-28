@@ -5,14 +5,19 @@ main = "src/index.ts"
 compatibility_date = "2026-01-15"
 workers_dev = true
 
+# Public API hostname (custom domain on the thepm.ir zone). The account's
+# *.workers.dev hostnames are unreliable, so the frontend points here.
+routes = [
+  { pattern = "goldpulse.thepm.ir", custom_domain = true }
+]
+
 [observability]
 enabled = true
 
 [vars]
 # CORS: comma-separated list of allowed origins, or "*" during setup.
-# After the first deploy, set this to your GitHub Pages URL, e.g.
-# ALLOWED_ORIGINS = "https://NarimanKhaleghi.github.io,http://localhost:5173"
-ALLOWED_ORIGINS = "*"
+# Production: the GitHub Pages origin plus local dev servers.
+ALLOWED_ORIGINS = "https://narimankhaleghi.github.io,http://localhost:5173,http://localhost:4173,https://goldpulse.thepm.ir"
 UPDATE_INTERVAL_SEC = "60"
 FRESHNESS_SEC = "180"
 

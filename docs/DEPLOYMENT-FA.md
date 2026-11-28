@@ -1,10 +1,10 @@
 # راهنمای کامل استقرار GoldPulse — قدم به قدم (فارسی)
 
-> وضعیت فعلی repo (بررسی‌شده در 2026-11-28): کد push شده و CI فعال است، ولی
-> GitHub Pages هنوز در حالت «Jekyll از روی branch» است (صفحه‌ی فعلی فقط README را
-> با پوسته‌ی Jekyll نشان می‌دهد، نه برنامه‌ی React) و Worker هنوز روی Cloudflare
-> deploy نشده. با اجرای دقیق همین قدم‌ها، داشبورد زیر ~۱۵ دقیقه زنده می‌شود.
-> در هر گام، «نتیجه‌ی مورد انتظار» نوشته شده — تا آن را ندیدید، به گام بعد نروید.
+> وضعیت فعلی repo (بررسی‌شده در 2026-11-28): همه‌چیز زنده است:
+> داشبورد روی `https://narimankhaleghi.github.io/goldpulse/` و API روی
+> `https://goldpulse.thepm.ir`. GitHub Pages روی حالت قدیمی «Deploy from a branch»
+> (شاخه `main` / ریشه) است؛ به همین دلیل سایت build‌شده در ریشه‌ی مخزن کامیت می‌شود.
+> راهنمای زیر هم وضعیت فعلی را توضیح می‌دهد و هم مسیر deploy از صفر را.
 
 ## نقشه راه در یک نگاه
 
@@ -12,7 +12,7 @@
 گام ۰  رفع خطاهای npm محلی            (ترمینال شما)
 گام ۱  اجرای تست‌ها و build            (ترمینال شما)
 گام ۲  دیپلوی Worker در Cloudflare     (ترمینال شما + مرورگر برای login)
-گام ۳  سوییچ GitHub Pages به Actions   (وب GitHub — قدم مالک حساب)
+گام ۳  انتشار فرانت روی GitHub Pages  (اسکریپت publish یا سوییچ به Actions)
 گام ۴  اتصال فرانت به Worker و push    (ترمینال شما)
 گام ۵  قفل CORS + توکن ادمین           (ترمینال شما)
 گام ۶  راستی‌آزمایی نهایی              (curl + مرورگر)
@@ -79,55 +79,67 @@ npx wrangler deploy
 ```
 Deployed goldpulse-worker triggers (1)
   cron: * * * * *
-https://goldpulse-worker.<your-subdomain>.workers.dev
+  https://goldpulse-worker.<your-subdomain>.workers.dev
+  goldpulse.example.com (custom domain)
 ```
 
-**این URL را کپی کنید** — گام ۴ لازمش دارد. با اولین deploy، خودِ Worker، Cron Trigger
-هر دقیقه و namespace داوبل‌جکت (`SnapshotStore`) خودکار ساخته می‌شوند؛ نیازی به
-ساخت دستی KV/Durable Object در داشبورد نیست.
+**آدرس نهایی را کپی کنید** — گام ۴ لازمش دارد. در استقرار فعلی این آدرس
+`https://goldpulse.thepm.ir` است، چون هاست `*.workers.dev` این حساب Cloudflare
+خراب است (حتی یک Worker ساده خطای 1101 می‌دهد) و دامنه‌ی اختصاصی جایگزین شده.
+با اولین deploy، خودِ Worker، Cron Trigger هر دقیقه و namespace داوبل‌جکت
+(`SnapshotStore`) خودکار ساخته می‌شوند؛ نیازی به ساخت دستی KV/Durable Object
+در داشبورد نیست.
 
 بلافاصله صحت را چک کنید:
 
 ```bash
-curl https://goldpulse-worker.<your-subdomain>.workers.dev/api/health
+curl https://goldpulse.thepm.ir/api/health
 # → {"ok":true,"app":"GoldPulse","ts":"..."}
 ```
 
 بعد از حداکثر ۱–۲ دقیقه (اولین اجرای Cron):
 
 ```bash
-curl "https://goldpulse-worker.<your-subdomain>.workers.dev/api/snapshot" | head -c 400
+curl "https://goldpulse.thepm.ir/api/snapshot" | head -c 400
 # → سند snapshot با meta و ردیف منابع
 # اگر 503 NO_SNAPSHOT_YET دیدید، یک دقیقه دیگر تکرار کنید
 ```
 
-## گام ۳ — GitHub Pages را به حالت «GitHub Actions» ببرید
+## گام ۳ — انتشار فرانت روی GitHub Pages
 
-صفحه‌ی فعلی `https://narimankhaleghi.github.io/goldpulse/` محتوای README با پوسته‌ی
-Jekyll است، نه برنامه — یعنی Pages هنوز روی **Deploy from a branch** است و workflow
-نمی‌تواند منتشر کند. تغییرش دهید:
+دو مسیر وجود دارد. مسیر فعلی این مخزن، **انتشار در ریشه با اسکریپت** است:
 
-1. مرورگر: `https://github.com/NarimanKhaleghi/goldpulse/settings/pages`
-2. بخش **Build and deployment → Source** را روی **GitHub Actions** بگذارید
-   (نه Deploy from a branch).
-3. workflow را اجرا کنید — یکی از دو راه:
-   - از وب: `https://github.com/NarimanKhaleghi/goldpulse/actions` →
-     «Deploy frontend to GitHub Pages» → **Run workflow** → Run
-   - از ترمینال: `git commit --allow-empty -m "trigger pages" && git push`
-4. وقتی workflow سبز شد (تب Actions)، صفحه‌ی واقعی داشبورد را می‌بینید:
-   `https://narimankhaleghi.github.io/goldpulse/`
-   در این لحظه پیام «اتصال به API برقرار نشد» طبیعی است — چون Worker هنوز به فرانت
-   وصل نیست؛ گام ۴ این را حل می‌کند.
+```bash
+cd ~/Downloads/goldpulse
+./scripts/publish-pages.sh
+git add index.html assets fonts icons app-config.json manifest.webmanifest sw.js workbox-*.js .nojekyll
+git commit -m "build: publish dashboard to repository root"
+git push
+```
 
-> نکته: workflow فقط وقتی خودکار اجرا می‌شود که تغییرات در مسیرهای `frontend/**`,
-> `shared/**` یا خود workflow باشد؛ تغییرات docs این trigger را روشن نمی‌کند.
+اسکریپت، `frontend/dist` را در ریشه‌ی مخزن کپی می‌کند و `.nojekyll` می‌سازد تا
+Jekyll فایل‌ها را دست‌کاری نکند. GitHub Pages با منبع **Deploy from a branch**
+(`main` / root) همین فایل‌ها را سرو می‌کند. یک تا دو دقیقه بعد:
+
+`https://narimankhaleghi.github.io/goldpulse/`
+
+### مسیر جایگزین: GitHub Actions
+
+اگر `Settings → Pages → Source` را روی **GitHub Actions** گذاشتید، دیگر نیازی به
+اسکریپت نیست؛ `.github/workflows/pages.yml` هر push مربوط به `frontend/**` را
+build و منتشر می‌کند. خود workflow تشخیص می‌دهد که Pages در حالت branch است و
+در آن حالت عمداً skip می‌شود تا run قرمز بی‌دلیل نسازد.
+
+> نکته: در حالت branch، کامیت کردن خروجی build لازم است؛ فراموش نکنید بعد از هر
+> تغییر فرانت دوباره `./scripts/publish-pages.sh` را اجرا و نتیجه را push کنید.
 
 ## گام ۴ — اتصال فرانت به Worker
 
-در فایل `frontend/public/app-config.json` مقدار `apiBaseUrl` را با URL گام ۲ پر کنید:
+در فایل `frontend/public/app-config.json` مقدار `apiBaseUrl` را با آدرس Worker پر کنید
+(در استقرار فعلی از قبل تنظیم شده):
 
 ```json
-{ "apiBaseUrl": "https://goldpulse-worker.<your-subdomain>.workers.dev" }
+{ "apiBaseUrl": "https://goldpulse.thepm.ir" }
 ```
 
 سپس:
@@ -136,12 +148,14 @@ Jekyll است، نه برنامه — یعنی Pages هنوز روی **Deploy fr
 cd ~/Downloads/goldpulse
 git add frontend/public/app-config.json
 git commit -m "config: point frontend to deployed worker"
+./scripts/publish-pages.sh
+git add index.html assets app-config.json manifest.webmanifest sw.js workbox-*.js .nojekyll
+git commit -m "build: refresh published dashboard"
 git push
 ```
 
-چون تغییر در مسیر `frontend/**` است، Pages خودکار دوباره build و publish می‌کند
-(۱–۲ دقیقه در تب Actions). بعد از سبز شدن، داشبورد داده‌ی زنده را نشان می‌دهد:
-کارت‌ها، جدول مقایسه، شمارش معکوس تا استعلام بعدی، و زمان آخرین به‌روزرسانی.
+بعد از سبز شدن Pages، داشبورد داده‌ی زنده را نشان می‌دهد: کارت‌ها، جدول مقایسه،
+شمارش معکوس تا استعلام بعدی، و زمان آخرین به‌روزرسانی.
 
 ## گام ۵ — قفل CORS و توکن ادمین
 
@@ -151,7 +165,7 @@ git push
 ```bash
 cd ~/Downloads/goldpulse/worker
 # در wrangler.toml این خط را ویرایش کنید:
-#   ALLOWED_ORIGINS = "https://narimankhaleghi.github.io,http://localhost:5173"
+#   ALLOWED_ORIGINS = "https://narimankhaleghi.github.io,http://localhost:5173,http://localhost:4173,https://goldpulse.thepm.ir"
 npx wrangler deploy
 
 # توکن ادمین (اختیاری ولی توصیه‌شده) — یک رشته‌ی تصادفی بسازید:
@@ -168,7 +182,7 @@ npx wrangler secret put ADMIN_TOKEN
 ```bash
 curl -s -o /dev/null -D - \
   -H "Origin: https://narimankhaleghi.github.io" \
-  "https://goldpulse-worker.<your-subdomain>.workers.dev/api/snapshot" | grep -i access-control
+  "https://goldpulse.thepm.ir/api/snapshot" | grep -i access-control
 # → access-control-allow-origin: https://narimankhaleghi.github.io
 ```
 
@@ -179,7 +193,7 @@ curl -s -o /dev/null -D - \
 | 1 | سلام Worker | `curl .../api/health` | `{"ok":true,...}` |
 | 2 | snapshot پر | `curl .../api/snapshot` | ردیف منابع + `meta.generated_at` |
 | 3 | Cron فعال | داشبورد Cloudflare → goldpulse-worker → Triggers | `* * * * *` |
-| 4 | Pages سبز | تب Actions در GitHub | آخرین run «Deploy frontend to GitHub Pages» ✓ |
+| 4 | Pages سبز | باز کردن URL Pages یا تب Actions | داشبورد لود می‌شود (در حالت branch، Actions عمداً skip می‌شود) |
 | 5 | داشبورد | باز کردن URL Pages در مرورگر | کارت‌ها، جدول، شمارش معکوس، زمان آخرین به‌روزرسانی |
 | 6 | CORS قفل | فرمان گام ۵ | فقط origin خودتان برگردد |
 | 7 | PWA | Chrome → منو → Install app (یا دکمه نصب داخل داشبورد) | نصب می‌شود |
@@ -198,9 +212,9 @@ curl -s -o /dev/null -D - \
 ```
 گام ۰: npm config delete omit؟ + npm install-scripts approve + نصب مجدد هر سه ماژول
 گام ۱: git pull → npm test → npm --prefix frontend run build
-گام ۲: cd worker → npx wrangler login → npx wrangler deploy → یادداشت URL
-گام ۳: Settings → Pages → Source: GitHub Actions → Actions → Run workflow
-گام ۴: app-config.json ← URL Worker → commit → push → صبر برای Pages سبز
+گام ۲: cd worker → npx wrangler login → npx wrangler deploy → یادداشت دامنه
+گام ۳: ./scripts/publish-pages.sh → commit خروجی build → push (یا سوییچ Pages به GitHub Actions)
+گام ۴: app-config.json ← آدرس Worker → publish دوباره → commit → push
 گام ۵: ALLOWED_ORIGINS در wrangler.toml → wrangler deploy → wrangler secret put ADMIN_TOKEN
 گام ۶: چک‌لیست راستی‌آزمایی بالا
 ```

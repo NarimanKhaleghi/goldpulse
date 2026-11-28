@@ -16,7 +16,7 @@ export interface SnapshotFeed {
 const POLL_MS = 25_000;
 const MIN_REFRESH_GAP = 12_000;
 
-export function useSnapshot(baseUrl: string): SnapshotFeed {
+export function useSnapshot(baseUrl: string, enabled = true): SnapshotFeed {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(() => cachedSnapshot());
   const [state, setState] = useState<FeedState>("loading");
   const [error, setError] = useState<string | undefined>();
@@ -25,8 +25,11 @@ export function useSnapshot(baseUrl: string): SnapshotFeed {
   const controller = useRef<AbortController | null>(null);
   const baseUrlRef = useRef(baseUrl);
   baseUrlRef.current = baseUrl;
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
 
   const doFetch = useCallback(async () => {
+    if (!enabledRef.current) return;
     const now = Date.now();
     if (now < busyUntil.current) return;
     busyUntil.current = now + MIN_REFRESH_GAP;
@@ -49,6 +52,7 @@ export function useSnapshot(baseUrl: string): SnapshotFeed {
 
   // initial + interval polling (light: edge-cached responses only)
   useEffect(() => {
+    if (!enabled) return undefined;
     setState((s) => (s === "loading" ? "loading" : s));
     void doFetch();
     const t = setInterval(() => void doFetch(), POLL_MS);
@@ -63,13 +67,18 @@ export function useSnapshot(baseUrl: string): SnapshotFeed {
       window.removeEventListener("online", onVisible);
       controller.current?.abort();
     };
-  }, [doFetch]);
+  }, [doFetch, enabled]);
 
-  // when the base URL changes (config loaded), refetch
+  // when the base URL changes (config loaded), refetch immediately even if the
+  // initial same-origin probe just failed (otherwise the error banner sticks
+  // until the next poll).
   useEffect(() => {
-    if (baseUrl) void doFetch();
+    if (enabled) {
+      busyUntil.current = 0;
+      void doFetch();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseUrl]);
+  }, [baseUrl, enabled]);
 
   return { snapshot, state, error, lastFetchAt, refresh: () => void doFetch() };
 }

@@ -87,12 +87,14 @@ export function Gold18Page({ snapshot, mode }: { snapshot: Snapshot; mode: Digit
 }
 
 export function Gold24Page({ snapshot, mode }: { snapshot: Snapshot; mode: DigitMode }) {
-  const rows = snapshot.platforms.filter((q) => q.kind === "digital_gold" && q.purity === 24);
+  const rows = snapshot.platforms.filter(
+    (q) => (q.kind === "digital_gold" || q.kind === "gold_ref") && q.purity === 24
+  );
   return (
     <section>
       <StatsBar agg={snapshot.gold24} mode={mode} />
       <p className="hint muted small">
-        طلای دیجیتال پشتوانه‌دار (XAUT/PAXG): هر توکن معادل یک اونس تروا طلای ۲۴ عیار است؛ قیمت به ریال هر گرم استاندارد شده است.
+        طلای ۲۴ عیار: قیمت‌های مرجع بازار (TGJU/طلاین) و طلای دیجیتال پشتوانه‌دار (XAUT/PAXG)؛ همه به ریال هر گرم استاندارد شده‌اند.
       </p>
       <PlatformTable rows={rows} mode={mode} />
     </section>

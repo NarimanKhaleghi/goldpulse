@@ -11,7 +11,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["app-config.json", "fonts/Vazirmatn-Regular.woff2", "fonts/Vazirmatn-Bold.woff2"],
+      // app-config.json is intentionally NOT precached: it is the runtime knob
+      // users edit without rebuilding, so a stale service-worker copy would
+      // pin the old API URL. It is fetched with cache:"no-store" instead.
+      includeAssets: ["fonts/Vazirmatn-Regular.woff2", "fonts/Vazirmatn-Bold.woff2"],
       manifest: {
         name: `${APP_NAME} — مانیتورینگ لحظه‌ای بازار طلا`,
         short_name: APP_NAME,

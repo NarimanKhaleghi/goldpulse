@@ -22,6 +22,19 @@ function json(status: number, body: unknown, extraHeaders: Record<string, string
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HDR, ...extraHeaders } });
 }
 
+/**
+ * Snapshot responses must carry the CURRENT server time (not the time the
+ * snapshot was generated), otherwise a client that receives a 60s-old cron
+ * snapshot computes a bogus clock skew and shows "delayed" forever.
+ */
+function snapshotBody(snapshot: unknown): string {
+  const snap = snapshot as { meta?: Record<string, unknown> };
+  return JSON.stringify({
+    ...snap,
+    meta: { ...(snap.meta ?? {}), server_time: new Date().toISOString() },
+  });
+}
+
 function isAdmin(request: Request, env: WorkerEnv): boolean {
   if (!env.ADMIN_TOKEN) return false; // admin surface disabled unless a token is set
   const auth = request.headers.get("authorization") ?? "";
@@ -75,15 +88,28 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
 
     if (path === "/api/snapshot" && request.method === "GET") {
       const cache = caches.default;
-      let res = await cache.match(request);
-      if (res) return withCors(res, origin, env.ALLOWED_ORIGINS);
+      const cached = await cache.match(request);
+      if (cached) {
+        const snap = (await cached.json()) as Record<string, unknown>;
+        return withCors(
+          new Response(snapshotBody(snap), {
+            headers: {
+              ...JSON_HDR,
+              "cache-control": "public, max-age=10, stale-while-revalidate=50",
+              etag: String((snap.meta as { generated_at?: string } | undefined)?.generated_at ?? ""),
+            },
+          }),
+          origin,
+          env.ALLOWED_ORIGINS
+        );
+      }
 
       const store = getStorage(env);
       const snapshot = await store.readSnapshot();
       if (!snapshot) {
         return json(503, { error: "NO_SNAPSHOT_YET", hint: "the first cron cycle has not published a snapshot yet" }, { "retry-after": "20" });
       }
-      res = new Response(JSON.stringify(snapshot), {
+      const res = new Response(snapshotBody(snapshot), {
         headers: {
           ...JSON_HDR,
           "cache-control": "public, max-age=10, stale-while-revalidate=50",

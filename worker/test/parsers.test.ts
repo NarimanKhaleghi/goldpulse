@@ -85,13 +85,16 @@ describe("Wallex multi-quote parser (real fixture)", () => {
 });
 
 describe("TGJU reference parser (real fixture)", () => {
-  it("extracts geram18 (Rial), geram24 (Rial) and tether_gold_xaut (USD)", () => {
+  it("extracts geram18 (Rial), geram24 (Rial), tether_gold_xaut (USD) and the crypto tether rate (Rial)", () => {
     const r = byId("tgju").parse(FIX("tgju-ajax.json"));
-    expect(r.quotes.map((q) => q.key)).toEqual(["tgju-geram18", "tgju-geram24", "tgju-xaut"]);
+    expect(r.quotes.map((q) => q.key)).toEqual(["tgju-geram18", "tgju-geram24", "tgju-xaut", "tgju-usdt"]);
     // geram18 captured as 257,978,000 Rial per gram
     expect(r.quotes[0].price).toBe("257978000");
     expect(r.quotes[1].price).toBe("343967000");
     expect(Number(r.quotes[2].price)).toBeCloseTo(3652.29, 2);
+    // crypto-tether-irr is Rial per USDT
+    expect(r.quotes[3].price).toBe("2983680");
+    expect(r.quotes[3].overrides?.asset_type).toBe("usdt");
   });
 });
 

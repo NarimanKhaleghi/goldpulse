@@ -354,23 +354,37 @@ export const REGISTRY: SourceDef[] = [
         return parsePriceString(String(obj.p));
       };
       return {
-        quotes: [
-          {
-            key: "tgju-geram18",
-            price: cur("geram18"),
-            overrides: { asset_type: "gold_ref", purity: 18, weight_unit: "gram", currency: "IRR", sanity: S18 },
-          },
-          {
-            key: "tgju-geram24",
-            price: cur("geram24"),
-            overrides: { asset_type: "gold_ref", purity: 24, weight_unit: "gram", currency: "IRR", sanity: S24 },
-          },
-          {
-            key: "tgju-xaut",
-            price: cur("tether_gold_xaut"),
-            overrides: { asset_type: "global_ref", purity: 24, weight_unit: "ozt", currency: "USD", sanity: SXAUT },
-          },
-        ],
+        quotes: (() => {
+          const quotes: ParsedPrice[] = [
+            {
+              key: "tgju-geram18",
+              price: cur("geram18"),
+              overrides: { asset_type: "gold_ref", purity: 18, weight_unit: "gram", currency: "IRR", sanity: S18 },
+            },
+            {
+              key: "tgju-geram24",
+              price: cur("geram24"),
+              overrides: { asset_type: "gold_ref", purity: 24, weight_unit: "gram", currency: "IRR", sanity: S24 },
+            },
+            {
+              key: "tgju-xaut",
+              price: cur("tether_gold_xaut"),
+              overrides: { asset_type: "global_ref", purity: 24, weight_unit: "ozt", currency: "USD", sanity: SXAUT },
+            },
+          ];
+          // Optional: TGJU's crypto-market tether rate is quoted in RIAL
+          // (unlike the ambiguous `usdt-irr` field). If the field disappears,
+          // keep serving the gold quotes instead of failing the whole source.
+          const usdt = (j as { current?: Record<string, { p?: unknown } | undefined> }).current?.["crypto-tether-irr"];
+          if (usdt?.p != null) {
+            quotes.push({
+              key: "tgju-usdt",
+              price: parsePriceString(String(usdt.p)),
+              overrides: { asset_type: "usdt", weight_unit: "gram", currency: "IRR", sanity: SUSDT },
+            });
+          }
+          return quotes;
+        })(),
       };
     },
   },
