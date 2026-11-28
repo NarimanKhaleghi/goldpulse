@@ -4,7 +4,7 @@
 
 **Real-time monitoring of Iran's online gold market.** Live sell prices from Iranian gold platforms,
 the global ounce (XAUT/USDT from multiple exchanges), USDT/IRR, and a theoretically-computed global
-18k price — all standardized to **Rial per gram** and served from a single cached snapshot.
+18k price — all standardized to **Rial per gram** and served from a single cached snapshot. 
 
 **Frontend:** GitHub Pages (static PWA) · **Data pipeline:** Cloudflare Workers (free plan) with a
 per-minute Cron Trigger, Durable Object storage and edge caching.
