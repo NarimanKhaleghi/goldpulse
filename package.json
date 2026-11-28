@@ -1,0 +1,21 @@
+{
+  "name": "goldpulse",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GoldPulse - real-time monitoring of Iranian online gold platforms. Frontend: GitHub Pages. Data pipeline: Cloudflare Workers.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "npm --prefix worker run typecheck && npm --prefix frontend run typecheck",
+    "dev:web": "npm --prefix frontend run dev",
+    "build:web": "npm --prefix frontend run build",
+    "dev:worker": "npm --prefix worker run dev",
+    "deploy:worker": "npm --prefix worker run deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.5"
+  }
+}

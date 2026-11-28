@@ -1,0 +1,21 @@
+# dependencies / builds
+node_modules/
+dist/
+.wrangler/
+*.local
+
+# env & secrets - never commit
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# research scratch
+research/
+coverage/
+
+# os/editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

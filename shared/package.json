@@ -1,0 +1,8 @@
+{
+  "name": "@goldpulse/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared constants, types and schemas used by the worker and the frontend",
+  "license": "MIT"
+}
