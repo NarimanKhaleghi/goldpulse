@@ -49,6 +49,16 @@ function emptyHealth(sourceId: string): SourceHealth {
   return { source_id: sourceId, status: "failed", consecutive_failures: 0 };
 }
 
+/**
+ * Health must carry across cycles. Seeding from the persisted state is what
+ * makes the circuit breaker meaningful: without it every cycle starts at
+ * consecutive_failures = 0 and a permanently broken source is retried forever.
+ */
+function seedHealth(state: CollectorState, sourceId: string): SourceHealth {
+  const prev = state.health[sourceId];
+  return prev ? { ...prev } : emptyHealth(sourceId);
+}
+
 export async function runCollection(
   defs: SourceDef[],
   state: CollectorState,
@@ -65,7 +75,7 @@ export async function runCollection(
   let budgetLeft = attemptBudget;
 
   const applyHealth = (id: string, u: HealthUpdate) => {
-    const h = healths.get(id) ?? emptyHealth(id);
+    const h = healths.get(id) ?? seedHealth(state, id);
     if (u.skipped) {
       h.status = "skipped";
     } else if (u.ok) {
@@ -78,13 +88,15 @@ export async function runCollection(
       const b = state.breaker[id];
       if (b) delete state.breaker[id];
     } else if (u.error) {
-      h.status = "failed";
       h.last_failure_at = u.error.timestamp;
       h.last_error = u.error;
       h.latency_ms = u.latency;
       h.consecutive_failures += 1;
       failures++;
+      // 1 failure = failed; repeated failures = degraded; threshold opens the breaker.
+      h.status = h.consecutive_failures >= 2 ? "degraded" : "failed";
       if (h.consecutive_failures >= opts.breakerThreshold) {
+        h.status = "failed";
         state.breaker[id] = {
           open_until: Date.now() + opts.breakerCooldownMs,
           consecutive_failures: h.consecutive_failures,

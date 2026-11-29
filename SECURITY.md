@@ -22,7 +22,11 @@ GoldPulse is a **public, read-only price dashboard**. Assets to protect:
 
 ## Recommendations after public launch
 
-1. Set `ALLOWED_ORIGINS` in `wrangler.toml` to your Pages domain (remove `"*"`).
+1. `ALLOWED_ORIGINS` is already locked to the production Pages origin plus local dev servers
+   (`https://narimankhaleghi.github.io,http://localhost:5173,http://localhost:4173,https://goldpulse.thepm.ir`);
+   add any future custom domain there instead of using `"*"`.
 2. Set `ADMIN_TOKEN` (long random string) or leave admin disabled.
 3. Consider Cloudflare WAF free rules to rate-limit `/api/*` if traffic spikes.
 4. Keep `npm audit` / dependabot on; CI runs tests on every push.
+5. Run `npm run smoke` after every deployment — it verifies health, snapshot schema, CORS,
+   `app-config.json`, the Pages artifact and the PWA files from the public internet.

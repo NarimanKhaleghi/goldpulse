@@ -122,6 +122,18 @@ describe("buildSnapshot", () => {
     expect(disabled!.health.status).toBe("disabled");
   });
 
+  it("forces disabled status even when persisted health still says failed", () => {
+    const state = stateWith([], {
+      health: {
+        bitget: { source_id: "bitget", status: "failed", consecutive_failures: 7 },
+      },
+    });
+    const { snapshot } = buildSnapshot({ state, nowMs: NOW, updateIntervalSec: 60, freshnessSec: 180, cycleId: "t", cycleDurationMs: 900 });
+    const row = snapshot.sources.find((s) => s.source_id === "bitget")!;
+    expect(row.enabled).toBe(false);
+    expect(row.health.status).toBe("disabled");
+  });
+
   it("carries usage stats and meta timing", () => {
     const state = stateWith([], { usage: { date: "2026-11-28", cron_runs: 5, external_requests: 40, successes: 30, failures: 10 } });
     const { snapshot } = buildSnapshot({ state, nowMs: NOW, updateIntervalSec: 60, freshnessSec: 180, cycleId: "t", cycleDurationMs: 900 });

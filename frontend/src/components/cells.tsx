@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatRial, formatRelative, formatPercent, type DigitMode } from "../services/format";
 import type { PlatformQuote } from "../types";
 
@@ -78,17 +79,16 @@ export function labelPurity(p: number): string {
 }
 
 export function Avatar({ q }: { q: PlatformQuote }) {
-  if (q.logo_url) {
+  const [failed, setFailed] = useState(false);
+  if (q.logo_url && !failed) {
     return (
       <img
         className="avatar"
         src={q.logo_url}
         alt=""
         loading="lazy"
-        onError={(e) => {
-          (e.target as HTMLImageElement).style.display = "none";
-          (e.target as HTMLImageElement).nextElementSibling?.removeAttribute("hidden");
-        }}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
       />
     );
   }

@@ -167,6 +167,8 @@ export interface SnapshotMeta {
   cycle_duration_ms: number;
   freshness_sec: number;
   update_interval_sec: number;
+  /** Storage backend serving this snapshot (diagnostics). */
+  storage?: "durable_object" | "kv" | "none";
 }
 
 export interface UsageStats {

@@ -12,7 +12,10 @@
     "dev:web": "npm --prefix frontend run dev",
     "build:web": "npm --prefix frontend run build",
     "dev:worker": "npm --prefix worker run dev",
-    "deploy:worker": "npm --prefix worker run deploy"
+    "deploy:worker": "npm --prefix worker run deploy",
+    "smoke": "node scripts/smoke-live.mjs",
+    "load": "node scripts/load-test.mjs",
+    "publish:pages": "bash scripts/publish-pages.sh"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

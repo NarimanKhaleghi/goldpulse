@@ -18,10 +18,17 @@
 
 ## Per-cycle math (cron every 60s)
 
-- Sources due per cycle: 14 enabled; per-source `attempts = 2` (initial + 1 retry) → worst-case external subrequests **28**.
-- Storage: 1 DO write (+1 lock +1 unlock) ≈ 3 → total ≤ **31** of the 50-subrequest limit.
-- Wall clock: parallel pool of 5, per-attempt timeout ≤ 8s, backoff ≤ ~1.1s → worst cycle ≈ 20s < 30s cron window; slow cycles are protected by the DO lock (next tick is skipped, never stacked).
-- KV reads/writes: **zero** in DO mode. In KV mode: 1 snapshot write per cycle would be 1,440/day > 1,000 quota → the KV adapter writes every **2nd cycle = 720 writes/day** (+ state merged) and the lock is a no-op (documented trade-off: single-location cron execution).
+- Sources due per cycle: **11 enabled** (Bitget/Wallex/Binance are disabled because Cloudflare
+  egress receives 403). Per-source `attempts = 2` (initial + 1 retry) → worst-case external
+  subrequests **22**.
+- Some sources are slower than the cron tick: TGJU runs every 120s, Taline every 300s, so a typical
+  minute needs ~9 requests, not 11.
+- Storage: 1 DO write (+1 lock +1 unlock) ≈ 3 → total ≤ **25** of the 50-subrequest limit.
+- Wall clock: parallel pool of 5, per-attempt timeout ≤ 8s, backoff ≤ ~1.1s → worst cycle ≈ 20s
+  < 30s cron window; slow cycles are protected by the DO lock (next tick is skipped, never stacked).
+- KV reads/writes: **zero** in DO mode. In KV mode: 1 snapshot write per cycle would be 1,440/day
+  > 1,000 quota → the KV adapter writes every **2nd cycle = 720 writes/day** (+ state merged) and
+  the lock is a no-op (documented trade-off: single-location cron execution).
 
 ## User-traffic math (the part that can actually hit a limit)
 
@@ -46,10 +53,19 @@ If the project outgrows the free tier, the honest options are: Workers Paid ($5/
 | Item | Count |
 |---|---|
 | Cron cycles | 43,200 |
-| External requests | ≤ 604,800 (worst case, all retries) — typical ≈ 75,000 (1 attempt/source) |
+| External requests (typical, 1 attempt/source) | ≈ **384,000** |
+| External requests (worst case, every attempt retried) | ≈ **950,000** |
 | DO writes | 43,200 (1 row each) — well inside DO free limits |
 | KV reads/writes | 0 |
 | Cost | **$0** |
+
+## Measured load probe (2026-11-29)
+
+`node scripts/load-test.mjs` hits the public snapshot endpoint exactly like a browser does (same
+URL, so edge cache is in play). Results are appended here after each deployment; the command is
+reproducible and exits non-zero on any non-200 response.
+
+<!-- LOAD-TEST-RESULTS -->
 
 ## What is explicitly NOT free-proof
 

@@ -16,7 +16,8 @@ The single public data document. Cached at the edge (`max-age=10, stale-while-re
     "next_cycle_at": "...",          // estimated next cron → countdown
     "cycle_duration_ms": 6150,
     "freshness_sec": 180,
-    "update_interval_sec": 60
+    "update_interval_sec": 60,
+    "storage": "durable_object",     // durable_object | kv | none (diagnostics)
   },
   "gold18": { "avg_rial_per_gram": "259777070", "median_...": ..., "min/max", "valid_count": 3,
               "total_count": 3, "excluded": [{"source_id","value","reason"}], "warning?" },

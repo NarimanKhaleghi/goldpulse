@@ -2,7 +2,7 @@
 
 ## سه خطای رایج npm روی سیستم خودتان (قبل از هر چیز این‌ها را رفع کنید)
 
-این سه خطا مربوط به محیط محلی شماست، نه به کد repo (روی CI با Node 20 همه‌ی ۶۵ تست و build سبز است):
+این سه خطا مربوط به محیط محلی شماست، نه به کد repo (روی CI با Node 20 همه‌ی ۶۸ تست و build سبز است):
 
 ### ۱) `npm test` → فقط `Bus error`
 
@@ -100,7 +100,7 @@ npm install --include=optional --no-save @cloudflare/workerd-linux-64@1.20261127
 ## تست‌ها محلی
 
 ```bash
-npm test                                  # همه ۶۵ تست
+npm test                                  # همه ۶۸ تست
 npx vitest run worker/test/parsers.test.ts  # فقط parserها
 ```
 

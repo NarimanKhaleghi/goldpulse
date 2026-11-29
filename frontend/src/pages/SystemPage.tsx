@@ -87,6 +87,7 @@ export function SystemPage({ snapshot, mode, nowMs }: { snapshot: Snapshot; mode
             <li><span>استعلام بعدی</span><b>{formatCountdown(Date.parse(meta.next_cycle_at) - nowMs, mode)}</b></li>
             <li><span>پنجره تازگی قیمت</span><b>{digitsOf(`${meta.freshness_sec}s`, mode)}</b></li>
             <li><span>زمان سرور</span><b>{formatRelative(meta.server_time, mode, nowMs)}</b></li>
+            <li><span>Storage</span><b>{storageFa(meta.storage)}</b></li>
           </ul>
         </div>
         <div className="card sys-card">
@@ -148,6 +149,12 @@ function ExcludedTable({ snapshot, mode }: { snapshot: Snapshot; mode: DigitMode
       </table>
     </div>
   );
+}
+
+function storageFa(s: Snapshot["meta"]["storage"]): string {
+  if (s === "durable_object") return "Durable Object (SQLite)";
+  if (s === "kv") return "Workers KV (fallback)";
+  return "نامشخص";
 }
 
 function assetFa(s: Snapshot["sources"][number]): string {

@@ -66,7 +66,8 @@ export function LastUpdated({ snapshot, mode, nowMs }: { snapshot: Snapshot; mod
   return (
     <div className="last-updated muted">
       آخرین انتشار: {formatRelative(snapshot.meta.generated_at, mode, nowMs)} ·
-      منابع: {snapshot.platforms.length} · نسخه اسنپ‌شات: {snapshot.meta.version}
+      منابع سالم: {snapshot.sources.filter((s) => s.health.status === "ok").length}/{snapshot.sources.filter((s) => s.enabled).length} ·
+      نسخه اسنپ‌شات: {snapshot.meta.version}
     </div>
   );
 }

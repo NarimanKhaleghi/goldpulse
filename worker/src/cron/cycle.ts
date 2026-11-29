@@ -74,6 +74,7 @@ export async function runCycle(env: WorkerEnv): Promise<CycleSummary> {
       freshnessSec: cfg.freshnessSec,
       cycleId,
       cycleDurationMs: duration,
+      storageBackend: env.STORE ? "durable_object" : env.GOLDPULSE_KV ? "kv" : "none",
       cycleHealths: result.healths,
     });
 

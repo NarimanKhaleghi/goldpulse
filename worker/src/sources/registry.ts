@@ -138,12 +138,15 @@ export const REGISTRY: SourceDef[] = [
     weight_unit: "ozt",
     currency: "USDT",
     price_type: "last",
-    enabled: true,
+    // Cloudflare egress receives HTTP 403 from api.bitget.com (verified 2026-11-29).
+    // Kept registered with a working parser; enable again only after a live probe succeeds.
+    enabled: false,
     update_interval_sec: 60,
     timeout_ms: 6000,
     attempts: 2,
     sanity: SXAUT,
     verified_at: "2026-11-28",
+    notes: "Blocked from Cloudflare egress: HTTP 403. Parser verified against a captured fixture; disabled until a live probe succeeds.",
     max_bytes: 100_000,
     request: {
       url: "https://api.bitget.com/api/v2/spot/market/tickers?symbol=XAUTUSDT",
@@ -210,13 +213,14 @@ export const REGISTRY: SourceDef[] = [
     weight_unit: "ozt",
     currency: "IRT",
     price_type: "last",
-    enabled: true,
+    // Cloudflare egress receives HTTP 403 / 525 from api.wallex.ir (verified 2026-11-29).
+    enabled: false,
     update_interval_sec: 60,
     timeout_ms: 7000,
     attempts: 2,
     sanity: SUSDT,
     verified_at: "2026-11-28",
-    notes: "One API call yields 4 quotes: XAUT/USDT, XAUT/TMN, PAXG/TMN, USDT/TMN.",
+    notes: "One API call yields 4 quotes (XAUT/USDT, XAUT/TMN, PAXG/TMN, USDT/TMN), but api.wallex.ir is blocked from Cloudflare egress (HTTP 403/525). Disabled; USDT/IRR is covered by TGJU crypto-tether-irr and 24k by TGJU/Taline references.",
     max_bytes: 1_500_000,
     request: {
       url: "https://api.wallex.ir/v1/markets",
@@ -268,13 +272,14 @@ export const REGISTRY: SourceDef[] = [
     weight_unit: "ozt",
     currency: "USDT",
     price_type: "last",
-    enabled: true,
+    // Cloudflare egress receives HTTP 403 from api.binance.com (verified 2026-11-29).
+    enabled: false,
     update_interval_sec: 60,
     timeout_ms: 6000,
     attempts: 2,
     sanity: SXAUT,
     verified_at: "2026-11-28",
-    notes: "Reference token market (PAXG), excluded from the XAUT average; may 451 from some regions.",
+    notes: "Reference token market (PAXG), excluded from the XAUT average. Blocked from Cloudflare egress (HTTP 403) and sometimes 451 elsewhere; disabled until a live probe succeeds.",
     max_bytes: 100_000,
     request: {
       url: "https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT",

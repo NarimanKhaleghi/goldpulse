@@ -29,6 +29,8 @@ export interface BuildInput {
   freshnessSec: number;
   cycleId: string;
   cycleDurationMs: number;
+  /** which storage adapter served this cycle (diagnostics only). */
+  storageBackend?: "durable_object" | "kv" | "none";
   /** health updates from THIS cycle (override persisted ones) */
   cycleHealths?: Map<string, SourceHealth>;
 }
@@ -207,13 +209,15 @@ export function buildSnapshot(input: BuildInput): { snapshot: Snapshot; state: C
 
   // ---------- sources ----------
   const sources = REGISTRY.map((def) => {
-    const h: SourceHealth =
-      input.cycleHealths?.get(def.source_id) ??
-      state.health[def.source_id] ?? {
-        source_id: def.source_id,
-        status: def.enabled ? "failed" : "disabled",
-        consecutive_failures: 0,
-      };
+    const persisted = state.health[def.source_id];
+    const h: SourceHealth = !def.enabled
+      ? { ...(persisted ?? { source_id: def.source_id, consecutive_failures: 0 }), status: "disabled" }
+      : input.cycleHealths?.get(def.source_id) ??
+        persisted ?? {
+          source_id: def.source_id,
+          status: "failed",
+          consecutive_failures: 0,
+        };
     return { ...def, health: h };
   });
 
@@ -233,6 +237,7 @@ export function buildSnapshot(input: BuildInput): { snapshot: Snapshot; state: C
       cycle_duration_ms: input.cycleDurationMs,
       freshness_sec: input.freshnessSec,
       update_interval_sec: input.updateIntervalSec,
+      storage: input.storageBackend,
     },
     gold18,
     gold24,
