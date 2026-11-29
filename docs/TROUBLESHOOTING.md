@@ -60,7 +60,7 @@ npm install --include=optional --no-save @cloudflare/workerd-linux-64@1.20261127
 1. `frontend/public/app-config.json` → `apiBaseUrl` را با آدرس واقعی Worker پر کنید (در استقرار فعلی `https://goldpulse.thepm.ir`) و بعد از build دوباره publish کنید.
 2. Worker را باز کنید: `curl https://goldpulse.thepm.ir/api/health` → اگر `{"ok":true}` برگرداند، مشکل از CORS است: در `wrangler.toml` مقدار `ALLOWED_ORIGINS` را با دامنه Pages ست کنید و `wrangler deploy`.
 3. اگر `/api/snapshot` → `503 NO_SNAPSHOT_YET`: اولین چرخه Cron هنوز اجرا نشده یا خطا داشته — چند دقیقه صبر کنید و در تب «وضعیت سیستم» وضعیت منابع را ببینید.
-4. صفحه‌ی Pages محتوای README را نشان می‌دهد (نه برنامه) → خروجی build در ریشه نیست؛ `./scripts/publish-pages.sh` را اجرا و نتیجه را push کنید، یا Settings → Pages → Source را روی **GitHub Actions** بگذارید (docs/DEPLOYMENT-FA.md گام ۳).
+4. صفحه‌ی Pages محتوای README را نشان می‌دهد (نه برنامه) → Settings → Pages → Source را روی **GitHub Actions** بگذارید و run «Deploy frontend to GitHub Pages» را سبز کنید؛ یا اگر branch source می‌خواهید، `./scripts/publish-pages.sh` را اجرا و خروجی ریشه را push کنید (docs/DEPLOYMENT-FA.md گام ۳).
 
 ## یک منبع مدام Failed است
 

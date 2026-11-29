@@ -46,10 +46,10 @@ cd worker && npx wrangler login && npx wrangler deploy
 # → هاست workers.dev را چاپ می‌کند؛ برای آدرس پایدار یک دامنه اختصاصی وصل کنید
 ```
 
-GitHub Pages: مخزن فعلاً از منبع قدیمی **Deploy from a branch** (شاخه `main` / ریشه) استفاده می‌کند.
-اسکریپت `scripts/publish-pages.sh` فرانت‌اند را build می‌کند و `frontend/dist` را در ریشه‌ی مخزن
-می‌گذارد؛ همان چیزی که Pages سرو می‌کند. اگر `Settings → Pages → Source` را به **GitHub Actions**
-تغییر دهید، workflow موجود `pages.yml` کار را می‌گیرد و اسکریپت اختیاری می‌شود.
+GitHub Pages: **Source: GitHub Actions**. workflow موجود `pages.yml` در هر push روی
+`frontend/**` یا `shared/**` فرانت‌اند را build و منتشر می‌کند. اسکریپت
+`scripts/publish-pages.sh` علاوه بر این، خروجی build را در ریشه‌ی مخزن هم می‌نویسد؛ آن نسخه
+فقط وقتی استفاده می‌شود که منبع Pages به **Deploy from a branch** برگردد.
 آدرس Worker را در `frontend/public/app-config.json` بگذارید.
 
 راهنمای کامل صفر تا صد: [docs/DEPLOYMENT-FA.md](docs/DEPLOYMENT-FA.md) · مرجع API: [docs/API.md](docs/API.md) · افزودن منبع: [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md)

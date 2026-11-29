@@ -51,10 +51,10 @@ cd worker && npx wrangler login && npx wrangler deploy
 # → prints the workers.dev hostname; attach a custom domain for a stable URL
 ```
 
-GitHub Pages: the repository currently uses the legacy **Deploy from a branch** source
-(`main` / root). `scripts/publish-pages.sh` builds the frontend and copies `frontend/dist` into the
-repository root, which is what Pages serves. If you switch `Settings → Pages → Source` to
-**GitHub Actions**, the included `pages.yml` workflow takes over and the script becomes optional.
+GitHub Pages: **Source: GitHub Actions**. `.github/workflows/pages.yml` builds `frontend/dist`
+and deploys it on every push that touches `frontend/**` or `shared/**`.
+`scripts/publish-pages.sh` additionally writes the built app into the repository root; that root
+artifact is only used if the Pages source is ever switched back to **Deploy from a branch**.
 Point the UI at your Worker via `frontend/public/app-config.json`.
 
 Full zero-to-live guide: [docs/DEPLOYMENT-EN.md](docs/DEPLOYMENT-EN.md) · API reference:

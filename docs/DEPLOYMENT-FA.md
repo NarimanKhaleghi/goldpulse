@@ -107,7 +107,21 @@ curl "https://goldpulse.thepm.ir/api/snapshot" | head -c 400
 
 ## گام ۳ — انتشار فرانت روی GitHub Pages
 
-دو مسیر وجود دارد. مسیر فعلی این مخزن، **انتشار در ریشه با اسکریپت** است:
+مسیر اصلی در این مخزن **GitHub Actions** است. یک‌بار در
+`Settings → Pages → Source` گزینه‌ی **GitHub Actions** را انتخاب کنید؛ بعد از آن هر push
+روی `frontend/**` یا `shared/**` به‌طور خودکار build و deploy می‌شود:
+
+```bash
+git push origin main
+# تب Actions → «Deploy frontend to GitHub Pages» باید سبز شود
+```
+
+URL نهایی: `https://narimankhaleghi.github.io/goldpulse/`
+
+### مسیر جایگزین: انتشار در ریشه (branch source)
+
+اگر Pages روی **Deploy from a branch** (`main` / root) باشد، خروجی build باید در ریشه
+کامیت شود:
 
 ```bash
 cd ~/Downloads/goldpulse
@@ -117,21 +131,9 @@ git commit -m "build: publish dashboard to repository root"
 git push
 ```
 
-اسکریپت، `frontend/dist` را در ریشه‌ی مخزن کپی می‌کند و `.nojekyll` می‌سازد تا
-Jekyll فایل‌ها را دست‌کاری نکند. GitHub Pages با منبع **Deploy from a branch**
-(`main` / root) همین فایل‌ها را سرو می‌کند. یک تا دو دقیقه بعد:
-
-`https://narimankhaleghi.github.io/goldpulse/`
-
-### مسیر جایگزین: GitHub Actions
-
-اگر `Settings → Pages → Source` را روی **GitHub Actions** گذاشتید، دیگر نیازی به
-اسکریپت نیست؛ `.github/workflows/pages.yml` هر push مربوط به `frontend/**` را
-build و منتشر می‌کند. خود workflow تشخیص می‌دهد که Pages در حالت branch است و
-در آن حالت عمداً skip می‌شود تا run قرمز بی‌دلیل نسازد.
-
-> نکته: در حالت branch، کامیت کردن خروجی build لازم است؛ فراموش نکنید بعد از هر
-> تغییر فرانت دوباره `./scripts/publish-pages.sh` را اجرا و نتیجه را push کنید.
+اسکریپت، `frontend/dist` را در ریشه‌ی مخزن کپی می‌کند و `.nojekyll` می‌سازد تا Jekyll
+فایل‌ها را دست‌کاری نکند. خود workflow در حالت branch عمداً skip می‌شود تا run قرمز
+بی‌دلیل نسازد.
 
 ## گام ۴ — اتصال فرانت به Worker
 
@@ -148,11 +150,12 @@ build و منتشر می‌کند. خود workflow تشخیص می‌دهد که
 cd ~/Downloads/goldpulse
 git add frontend/public/app-config.json
 git commit -m "config: point frontend to deployed worker"
-./scripts/publish-pages.sh
-git add index.html assets app-config.json manifest.webmanifest sw.js workbox-*.js .nojekyll
-git commit -m "build: refresh published dashboard"
 git push
 ```
+
+با Source = GitHub Actions، Pages خودکار دوباره build و publish می‌کند. اگر روی
+branch source هستید، بعد از build یک‌بار `./scripts/publish-pages.sh` را اجرا و
+خروجی ریشه را هم کامیت کنید.
 
 بعد از سبز شدن Pages، داشبورد داده‌ی زنده را نشان می‌دهد: کارت‌ها، جدول مقایسه،
 شمارش معکوس تا استعلام بعدی، و زمان آخرین به‌روزرسانی.
@@ -193,7 +196,7 @@ curl -s -o /dev/null -D - \
 | 1 | سلام Worker | `curl .../api/health` | `{"ok":true,...}` |
 | 2 | snapshot پر | `curl .../api/snapshot` | ردیف منابع + `meta.generated_at` |
 | 3 | Cron فعال | داشبورد Cloudflare → goldpulse-worker → Triggers | `* * * * *` |
-| 4 | Pages سبز | باز کردن URL Pages یا تب Actions | داشبورد لود می‌شود (در حالت branch، Actions عمداً skip می‌شود) |
+| 4 | Pages سبز | تب Actions یا باز کردن URL Pages | «Deploy frontend to GitHub Pages» ✓ و داشبورد لود می‌شود |
 | 5 | داشبورد | باز کردن URL Pages در مرورگر | کارت‌ها، جدول، شمارش معکوس، زمان آخرین به‌روزرسانی |
 | 6 | CORS قفل | فرمان گام ۵ | فقط origin خودتان برگردد |
 | 7 | PWA | Chrome → منو → Install app (یا دکمه نصب داخل داشبورد) | نصب می‌شود |
@@ -213,7 +216,7 @@ curl -s -o /dev/null -D - \
 گام ۰: npm config delete omit؟ + npm install-scripts approve + نصب مجدد هر سه ماژول
 گام ۱: git pull → npm test → npm --prefix frontend run build
 گام ۲: cd worker → npx wrangler login → npx wrangler deploy → یادداشت دامنه
-گام ۳: ./scripts/publish-pages.sh → commit خروجی build → push (یا سوییچ Pages به GitHub Actions)
+گام ۳: Settings → Pages → Source: GitHub Actions → push (یا در حالت branch: publish-pages.sh)
 گام ۴: app-config.json ← آدرس Worker → publish دوباره → commit → push
 گام ۵: ALLOWED_ORIGINS در wrangler.toml → wrangler deploy → wrangler secret put ADMIN_TOKEN
 گام ۶: چک‌لیست راستی‌آزمایی بالا

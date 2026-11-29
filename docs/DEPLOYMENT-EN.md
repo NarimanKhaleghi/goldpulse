@@ -65,22 +65,16 @@ Cron status: Cloudflare dashboard → Workers → goldpulse-worker → Triggers.
 
 ## 3) Deploy the frontend to GitHub Pages (owner-account step)
 
-This repository currently uses the legacy **Deploy from a branch** source (`main` / root).
-Publish the built app into the repository root:
-
-```bash
-./scripts/publish-pages.sh
-git add index.html assets fonts icons app-config.json manifest.webmanifest sw.js workbox-*.js .nojekyll
-git commit -m "build: publish dashboard to repository root"
-git push
-```
+Set `Settings → Pages → Source` to **GitHub Actions**. `.github/workflows/pages.yml` then builds
+`frontend/dist` and deploys it on every push that touches `frontend/**` or `shared/**`.
 
 URL: `https://<username>.github.io/goldpulse/`
 
-Alternative: set `Settings → Pages → Source` to **GitHub Actions**. Then
-`.github/workflows/pages.yml` builds and publishes `frontend/dist` on every push, and the publish
-script becomes optional. The workflow detects the legacy mode and skips itself, so it never shows a
-false failure while the branch source is active.
+Fallback for the legacy **Deploy from a branch** source (`main` / root): run
+`./scripts/publish-pages.sh` and commit the generated root files (`index.html`, `assets/`,
+`fonts/`, `icons/`, `app-config.json`, `manifest.webmanifest`, `sw.js`, `workbox-*.js`,
+`.nojekyll`). The workflow detects the legacy mode and skips itself, so it never shows a false
+failure while the branch source is active.
 
 ### Point the frontend at your Worker
 
@@ -90,7 +84,8 @@ Edit `frontend/public/app-config.json`:
 { "apiBaseUrl": "https://goldpulse.thepm.ir" }
 ```
 
-Commit + push, then re-run `scripts/publish-pages.sh` if Pages is on the branch source.
+Commit + push. With the Actions source, Pages redeploys automatically; on the branch source,
+re-run `scripts/publish-pages.sh` and commit the root output.
 (Without this, the dashboard shows "cannot reach API".)
 
 ## 4) CI
@@ -124,6 +119,6 @@ Apply with `npx wrangler deploy`.
 
 ```
 clone → npm test → wrangler login → wrangler deploy → (secret + CORS) →
-publish-pages.sh (branch source) or Pages → Source: GitHub Actions →
+GitHub Settings → Pages → Source: GitHub Actions →
 app-config.json ← Worker URL → push → dashboard is live
 ```
