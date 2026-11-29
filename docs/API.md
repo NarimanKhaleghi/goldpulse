@@ -5,7 +5,7 @@ Base URL: `https://goldpulse.thepm.ir` (custom domain; the `*.workers.dev` hostn
 
 ## GET /api/snapshot
 
-The single public data document. Cached at the edge (`max-age=10, stale-while-revalidate=50`), ETag = `meta.generated_at` (supports `If-None-Match` → 304).
+The single public data document. Cached at the edge (`max-age=10, stale-while-revalidate=50`), ETag = `"meta.generated_at"` (supports `If-None-Match` → **304 with an empty body**, `cache-control: no-store` so the empty 304 can never be stored as the document). The Worker also drops any cache entry that is not a 200 with a JSON body.
 
 ```jsonc
 {

@@ -46,7 +46,7 @@ The Worker is served from the custom domain `goldpulse.thepm.ir`; `*.workers.dev
 ## Quick start
 
 ```bash
-npm install && npm test                    # 68 tests, all green
+npm install && npm test                    # 78 tests, all green
 cd worker && npx wrangler login && npx wrangler deploy
 # → prints the workers.dev hostname; attach a custom domain for a stable URL
 ```
@@ -87,7 +87,7 @@ SOURCES.md  full source research registry   · COST-ANALYSIS.md free-tier budget
 
 ## Testing
 
-- `npm test` — 68 Vitest tests: decimal/units/purity/ounce math vs Python-Decimal references,
+- `npm test` — 78 Vitest tests: decimal/units/purity/ounce math vs Python-Decimal references,
   stats (freshness, MAD, mean/median), every parser against **real captured fixtures**, registry
   constraints (subrequest budget, timeouts, byte caps), snapshot aggregation rules.
 - Type-safe end to end (`tsc --noEmit` in worker and frontend), frontend production build verified.

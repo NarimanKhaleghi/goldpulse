@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Snapshot } from "../types";
-import { fetchSnapshot, cachedSnapshot } from "../services/api";
+import { fetchSnapshot, cachedSnapshot, cachedEtag } from "../services/api";
 
 export type FeedState = "loading" | "live" | "cached" | "error" | "no-api";
 
@@ -13,7 +13,10 @@ export interface SnapshotFeed {
   refresh: () => void;
 }
 
-const POLL_MS = 25_000;
+// The snapshot itself only changes once per 60s cron cycle, so polling faster
+// than that wastes free-plan requests without adding freshness. The countdown
+// fires an extra fetch exactly when a new cycle is due.
+const POLL_MS = 60_000;
 const MIN_REFRESH_GAP = 12_000;
 
 export function useSnapshot(baseUrl: string, enabled = true): SnapshotFeed {
@@ -30,19 +33,22 @@ export function useSnapshot(baseUrl: string, enabled = true): SnapshotFeed {
 
   const doFetch = useCallback(async () => {
     if (!enabledRef.current) return;
+    // A hidden tab must not burn free-plan requests; the visibility handler
+    // refreshes immediately when the user comes back.
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     const now = Date.now();
     if (now < busyUntil.current) return;
     busyUntil.current = now + MIN_REFRESH_GAP;
     controller.current?.abort();
     const ac = new AbortController();
     controller.current = ac;
-    const r = await fetchSnapshot(baseUrlRef.current, ac.signal);
+    const r = await fetchSnapshot(baseUrlRef.current, ac.signal, cachedEtag());
     if (ac.signal.aborted) return;
     if (r.snapshot) {
       setSnapshot(r.snapshot);
       setLastFetchAt(Date.now());
-      setState(r.fromCache ? (r.error ? "cached" : "cached") : "live");
-      setError(r.fromCache ? r.error : undefined);
+      setState(r.notModified ? "live" : r.fromCache ? "cached" : "live");
+      setError(r.notModified ? undefined : r.fromCache ? r.error : undefined);
       if (!r.fromCache) setError(undefined);
     } else {
       setState((prev) => (prev === "loading" ? "no-api" : "error"));

@@ -35,6 +35,45 @@ function snapshotBody(snapshot: unknown): string {
   });
 }
 
+const SNAPSHOT_CACHE_CONTROL = "public, max-age=10, stale-while-revalidate=50";
+
+/** ETags are compared verbatim; weak validators are accepted for tolerance. */
+function etagMatches(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  return header
+    .split(",")
+    .map((v) => v.trim().replace(/^W\//, ""))
+    .some((v) => v === etag);
+}
+
+function notModified(etag: string, origin: string | null, allowed?: string): Response {
+  return withCors(
+    new Response(null, {
+      status: 304,
+      // `no-store`: an empty 304 must never be stored as the snapshot object.
+      headers: { etag, "cache-control": "no-store" },
+    }),
+    origin,
+    allowed
+  );
+}
+
+/**
+ * The Cache API can end up holding an empty 304 (or a truncated entry).
+ * Only a 200 carrying a JSON object is a usable snapshot.
+ */
+async function readCachedSnapshot(res: Response | undefined): Promise<Record<string, unknown> | null> {
+  if (!res || res.status !== 200) return null;
+  try {
+    const text = await res.text();
+    if (!text) return null;
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function isAdmin(request: Request, env: WorkerEnv): boolean {
   if (!env.ADMIN_TOKEN) return false; // admin surface disabled unless a token is set
   const auth = request.headers.get("authorization") ?? "";
@@ -87,34 +126,34 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
     }
 
     if (path === "/api/snapshot" && request.method === "GET") {
+      const inm = request.headers.get("if-none-match");
       const cache = caches.default;
       const cached = await cache.match(request);
-      if (cached) {
-        const snap = (await cached.json()) as Record<string, unknown>;
+      const cachedSnap = await readCachedSnapshot(cached);
+      if (cachedSnap) {
+        const generatedAt = String((cachedSnap.meta as { generated_at?: string } | undefined)?.generated_at ?? "");
+        const etag = `"${generatedAt}"`;
+        if (etagMatches(inm, etag)) return notModified(etag, origin, env.ALLOWED_ORIGINS);
         return withCors(
-          new Response(snapshotBody(snap), {
-            headers: {
-              ...JSON_HDR,
-              "cache-control": "public, max-age=10, stale-while-revalidate=50",
-              etag: String((snap.meta as { generated_at?: string } | undefined)?.generated_at ?? ""),
-            },
+          new Response(snapshotBody(cachedSnap), {
+            headers: { ...JSON_HDR, "cache-control": SNAPSHOT_CACHE_CONTROL, etag },
           }),
           origin,
           env.ALLOWED_ORIGINS
         );
       }
+      // Poisoned or unusable entry: drop it and serve from storage instead.
+      if (cached) await cache.delete(request).catch(() => {});
 
       const store = getStorage(env);
       const snapshot = await store.readSnapshot();
       if (!snapshot) {
         return json(503, { error: "NO_SNAPSHOT_YET", hint: "the first cron cycle has not published a snapshot yet" }, { "retry-after": "20" });
       }
+      const etag = `"${snapshot.meta.generated_at}"`;
+      if (etagMatches(inm, etag)) return notModified(etag, origin, env.ALLOWED_ORIGINS);
       const res = new Response(snapshotBody(snapshot), {
-        headers: {
-          ...JSON_HDR,
-          "cache-control": "public, max-age=10, stale-while-revalidate=50",
-          etag: snapshot.meta.generated_at,
-        },
+        headers: { ...JSON_HDR, "cache-control": SNAPSHOT_CACHE_CONTROL, etag },
       });
       ctx.waitUntil(cache.put(request, res.clone()).catch(() => {}));
       return withCors(res, origin, env.ALLOWED_ORIGINS);

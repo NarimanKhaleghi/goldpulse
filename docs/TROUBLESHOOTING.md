@@ -2,7 +2,7 @@
 
 ## سه خطای رایج npm روی سیستم خودتان (قبل از هر چیز این‌ها را رفع کنید)
 
-این سه خطا مربوط به محیط محلی شماست، نه به کد repo (روی CI با Node 20 همه‌ی ۶۸ تست و build سبز است):
+این سه خطا مربوط به محیط محلی شماست، نه به کد repo (روی CI با Node 20 همه‌ی ۷۸ تست و build سبز است):
 
 ### ۱) `npm test` → فقط `Bus error`
 
@@ -82,9 +82,14 @@ npm install --include=optional --no-save @cloudflare/workerd-linux-64@1.20261127
 - Binding `STORE` (Durable Object) یا `GOLDPULSE_KV` (KV namespace) را در `wrangler.toml` داشته باشید و migration `new_sqlite_classes` را حذف نکنید؛ بعد `wrangler deploy`.
 
 ## قیمت‌ها «قدیمی» هستند ولی Worker سالم است
-
 - اگر همه منابع ok هستند ولی stale نشان داده می‌شود، ساعت سرور/مرورگر شما جلو/عقب است — تازگی با `meta.server_time` جبران می‌شود؛ اگر مشکل ماندگار بود، `FRESHNESS_SEC` را در wrangler.toml افزایش دهید (مثلاً 300).
 - در حالت آفلاین/کش Service Worker، بنر «اطلاعات مربوط به زمان … است» طبیعی است.
+
+## `/api/snapshot` خطای 500 با پیام «Unexpected end of JSON input» می‌دهد
+
+- این خطا در نسخه‌های قدیمی رخ می‌داد: پاسخ ۳۰۴ خالی توسط Cache API ذخیره می‌شد و درخواست بعدی تلاش می‌کرد همان بدنه‌ی خالی را parse کند.
+- رفع شد: ۳۰۴ با `cache-control: no-store` ارسال می‌شود و Worker هر ورودی کش که ۲۰۰ با بدنه‌ی JSON معتبر نباشد را حذف و از Durable Object می‌خواند (`worker/test/api.test.ts`).
+- اگر باز هم دیدید، `npm run smoke` را اجرا کنید؛ سه بررسی «conditional request → 304»، «304 carries no body» و «cache is not poisoned by the 304» باید سبز باشند.
 
 ## موبایل: جدول‌ها جا نمی‌شوند
 
@@ -100,7 +105,7 @@ npm install --include=optional --no-save @cloudflare/workerd-linux-64@1.20261127
 ## تست‌ها محلی
 
 ```bash
-npm test                                  # همه ۶۸ تست
+npm test                                  # همه ۷۸ تست
 npx vitest run worker/test/parsers.test.ts  # فقط parserها
 ```
 

@@ -41,7 +41,7 @@ Worker روی دامنه‌ی اختصاصی `goldpulse.thepm.ir` سرو می‌
 ## شروع سریع
 
 ```bash
-npm install && npm test                     # ۶۸ تست، همه سبز
+npm install && npm test                     # ۷۸ تست، همه سبز
 cd worker && npx wrangler login && npx wrangler deploy
 # → هاست workers.dev را چاپ می‌کند؛ برای آدرس پایدار یک دامنه اختصاصی وصل کنید
 ```
@@ -79,7 +79,7 @@ SOURCES.md  رجیستری کامل تحقیق منابع · COST-ANALYSIS.md س
 
 ## تست‌ها
 
-- `npm test` — ۶۸ تست Vitest: ریاضیات اعشار/واحد/عیار/اونس مقابل مرجع Python-Decimal، آمار (تازگی، MAD، میانگین/میانه)، هر Parser با **Fixture واقعی ضبط‌شده**، محدودیت‌های رجیستری (سقف subrequest و timeout و حجم) و قواعد ساخت Snapshot.
+- `npm test` — ۷۸ تست Vitest: ریاضیات اعشار/واحد/عیار/اونس مقابل مرجع Python-Decimal، آمار (تازگی، MAD، میانگین/میانه)، هر Parser با **Fixture واقعی ضبط‌شده**، محدودیت‌های رجیستری (سقف subrequest و timeout و حجم) و قواعد ساخت Snapshot.
 - تایپ‌سیف در کل پروژه (`tsc --noEmit`) و بیلد production فرانت‌اند تأییدشده.
 - تست دود زنده: یک چرخه واقعی Cron با `wrangler dev` اسنپ‌شات پر از ۱۱ منبع از ۱۴ منبع تولید کرد و شکست‌ها با کد خطا گزارش شدند.
 

@@ -54,6 +54,18 @@ async function main() {
   const allow = snapRes.headers.get("access-control-allow-origin");
   check("CORS allows the Pages origin", allow === "https://narimankhaleghi.github.io" || allow === "*", allow ?? "missing");
 
+  // Conditional requests: the free-plan guard. A matching ETag must cost 0 bytes.
+  const etag = snapRes.headers.get("etag");
+  check("snapshot sends an ETag", Boolean(etag), etag ?? "missing");
+  if (etag) {
+    const cond = await get(`${API}/api/snapshot`, { headers: { "if-none-match": etag } });
+    const body = await cond.text();
+    check("conditional request → 304", cond.status === 304, String(cond.status));
+    check("304 carries no body", body.length === 0, `${body.length} bytes`);
+    const again = await get(`${API}/api/snapshot`);
+    check("cache is not poisoned by the 304", again.status === 200 && (await again.json())?.meta?.generated_at === snap?.meta?.generated_at);
+  }
+
   const cfg = await get(`${API}/api/config`);
   const cfgJson = await cfg.json().catch(() => ({}));
   check("GET /api/config → 200", cfg.status === 200);

@@ -48,8 +48,7 @@ origin → fetchWithPolicy(timeout, size-cap, retry×backoff+jitter)
 
 1. **Averages live only in the worker** (`snapshot/build.ts`) — frontend never recomputes; UI and API can't disagree.
 2. **Stale ≠ dead:** the last successful price is kept for display (`status:"stale"`) but is excluded from averages with a printed reason.
-3. **Circuit breaker:** 3 consecutive failures → open 120s → single half-open probe; state persists in the DO. Health is seeded from persisted state each cycle, so `consecutive_failures` accumulates across cron runs (covered by `worker/test/collector.test.ts`).
-4. **Cron reality:** scheduled ≠ exact second. Every cycle records real start/end/duration; `next_cycle_at` is estimated so the UI countdown never lies; a slow cycle is skipped (lock), not stacked.
+3. **Circuit breaker:** 3 consecutive failures → open 120s → single half-open probe; state persists in the DO. Health is seeded from persisted state each cycle, so `consecutive_failures` accumulates across cron runs (covered by `worker/test/collector.test.ts`).4. **Cron reality:** scheduled ≠ exact second. Every cycle records real start/end/duration; `next_cycle_at` is estimated so the UI countdown never lies; a slow cycle is skipped (lock), not stacked.
 5. **Unit honesty:** each registry entry declares `currency`, `weight_unit`, `purity`, `price_type` + `price_basis_note`; per-quote overrides are explicit (e.g. TGJU geram18=IRR vs taline=IRT).
 
 ## Storage adapters
@@ -59,6 +58,16 @@ origin → fetchWithPolicy(timeout, size-cap, retry×backoff+jitter)
 ## Frontend
 
 Vite + React 18 + TypeScript, RTL, Vazirmatn (self-hosted woff2), dark/light themes, 6 tabs, sortable tables that collapse to cards on mobile, PWA (manifest + Workbox SW: static precache, `/api/snapshot` NetworkFirst with 6s timeout → honest offline banner with data age), install dialog (beforeinstallprompt for Chromium, capability-based iOS guide, 14-day dismissal memory), countdown compensated by `meta.server_time` skew that never goes negative (waiting → delayed states).
+
+### Client polling policy (free-plan guard)
+
+- The snapshot only changes once per 60 s cron cycle, so the client polls **every 60 s**, not faster.
+- Hidden tabs do not poll at all; `visibilitychange` / `online` trigger an immediate refresh.
+- Each poll sends `If-None-Match: "<generated_at>"`; the Worker answers **304 with an empty body**
+  when nothing changed (`worker/test/api.test.ts`), so the common case costs ~0 bytes.
+- The countdown fires one extra fetch when a new cycle is due — no per-second traffic.
+- Result: one open dashboard ≈ 1 request/minute; the 100k/day free quota covers ~100
+  simultaneously-open dashboards (see `COST-ANALYSIS.md`).
 
 ## Repo layout
 
