@@ -2,7 +2,7 @@ import type { Snapshot, DigitMode, XautQuote } from "../types";
 import { DataTable, type Column } from "../components/DataTable";
 import { StatsBar } from "../components/StatsBar";
 import { StatusDot } from "../components/cells";
-import { formatUsd, formatPercent, formatRelative } from "../services/format";
+import { formatUsd, formatPercent, formatRelative, formatAmount } from "../services/format";
 
 export function OuncePage({ snapshot, mode }: { snapshot: Snapshot; mode: DigitMode }) {
   const cols: Array<Column<XautQuote>> = [
@@ -26,7 +26,7 @@ export function OuncePage({ snapshot, mode }: { snapshot: Snapshot; mode: DigitM
       key: "vol",
       label: "حجم ۲۴ساعت (توکن)",
       className: "num muted",
-      render: (r) => (r.volume ? Number(r.volume).toLocaleString("en-US", { maximumFractionDigits: 0 }) : "—"),
+      render: (r) => (r.volume ? formatAmount(r.volume, mode) : "—"),
       sortValue: (r) => Number(r.volume ?? 0),
     },
     { key: "time", label: "آخرین دریافت", render: (r) => <span className="time-cell">{formatRelative(r.fetched_at, mode, Date.now())}</span>, sortValue: (r) => Date.parse(r.fetched_at) },
@@ -54,7 +54,7 @@ export function OuncePage({ snapshot, mode }: { snapshot: Snapshot; mode: DigitM
           <ul>
             {snapshot.xaut.excluded.map((e) => (
               <li key={e.source_id}>
-                <strong>{e.source_id}</strong>: {e.reason} ({Number(e.value).toLocaleString("en-US")})
+                <strong>{e.source_id}</strong>: {e.reason} ({formatAmount(e.value, mode)})
               </li>
             ))}
           </ul>

@@ -3,6 +3,7 @@ import { DataTable, type Column } from "../components/DataTable";
 import { StatsBar } from "../components/StatsBar";
 import { PlatformNameCell, PriceCell, ChangeCell, TimeCell, StatusDot, LinkCell, type SrcStatus } from "../components/cells";
 import type { PlatformQuote } from "../types";
+import { formatAmount } from "../services/format";
 
 const now = () => Date.now();
 
@@ -29,7 +30,7 @@ export function platformColumns(mode: DigitMode, showRaw: boolean): Array<Column
       className: "num muted",
       render: (q) => (
         <span title={`واحد: ${unitFa(q.raw_unit)} · ارز: ${q.raw_currency}`}>
-          {Number(q.raw_price).toLocaleString("fa-IR")} {unitFa(q.raw_unit)}
+          {formatAmount(q.raw_price, mode)} {unitFa(q.raw_unit)}
         </span>
       ),
       sortValue: (q) => Number(q.raw_price),

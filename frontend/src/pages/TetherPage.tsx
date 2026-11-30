@@ -1,7 +1,7 @@
 import type { Snapshot, DigitMode, UsdtQuote } from "../types";
 import { DataTable, type Column } from "../components/DataTable";
 import { StatsBar } from "../components/StatsBar";
-import { formatRial, formatRelative } from "../services/format";
+import { formatRial, formatRelative, formatAmount } from "../services/format";
 
 export function TetherPage({ snapshot, mode }: { snapshot: Snapshot; mode: DigitMode }) {
   const cols: Array<Column<UsdtQuote>> = [
@@ -19,7 +19,7 @@ export function TetherPage({ snapshot, mode }: { snapshot: Snapshot; mode: Digit
       className: "num muted",
       render: (r) => (
         <span title="در صورت تومانی بودن، ×۱۰ شده است">
-          {Number(r.raw_price).toLocaleString("en-US")} {r.raw_currency === "IRT" ? "تومان" : "ریال"}
+          {formatAmount(r.raw_price, mode)} {r.raw_currency === "IRT" ? "تومان" : "ریال"}
         </span>
       ),
       sortValue: (r) => Number(r.raw_price),
