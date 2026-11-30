@@ -10,6 +10,12 @@ export interface ValuedItem {
   source_id: string;
   value: Decimal;
   fetched_at_ms: number;
+  /**
+   * Per-source freshness window. A slow source (Taline publishes every 300s)
+   * can never satisfy a global 180s window, so each source gets
+   * `max(global, update_interval + 60)` and stops flapping to "stale".
+   */
+  max_age_sec?: number;
 }
 
 export interface Summary {
@@ -33,12 +39,13 @@ export function freshOnly(items: ValuedItem[], nowMs: number, maxAgeSec: number)
   const fresh: ValuedItem[] = [];
   const excluded: ExcludedItem[] = [];
   for (const it of items) {
-    if (isFresh(it.fetched_at_ms, nowMs, maxAgeSec)) fresh.push(it);
+    const limit = it.max_age_sec ?? maxAgeSec;
+    if (isFresh(it.fetched_at_ms, nowMs, limit)) fresh.push(it);
     else
       excluded.push({
         source_id: it.source_id,
         value: it.value.toString(),
-        reason: `stale: fetched ${Math.round((nowMs - it.fetched_at_ms) / 1000)}s ago > ${maxAgeSec}s`,
+        reason: `stale: fetched ${Math.round((nowMs - it.fetched_at_ms) / 1000)}s ago > ${limit}s`,
       });
   }
   return { fresh, excluded };

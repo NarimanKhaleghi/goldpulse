@@ -47,12 +47,24 @@ export function buildSnapshot(input: BuildInput): { snapshot: Snapshot; state: C
   const defById = new Map(REGISTRY.map((d) => [d.source_id, d]));
 
   // ---------- platform quotes ----------
+  /**
+   * Freshness is per source: `max(global freshness, source update interval + 60s)`.
+   * Taline publishes every 300s, so a flat 180s window would flip its quote to
+   * "stale" for two minutes of every cycle and drop it from the 24k average.
+   */
+  const maxAgeFor = (sourceId: string): number => {
+    const def = defById.get(sourceId.split("#")[0]);
+    const interval = def?.update_interval_sec ?? 60;
+    return Math.max(input.freshnessSec, interval + 60);
+  };
+
   const platformQuotes = Object.values(state.quotes).filter(
     (q) => PURCHASABLE.has(q.kind) || q.kind === "gold_ref"
   );
   const platformRows: PlatformQuote[] = platformQuotes.map((q) => {
     const def = defById.get(q.def_id ?? q.source_id) ?? defById.get(q.source_id.split("#")[0]);
-    const fresh = isFresh(Date.parse(q.fetched_at), nowMs, input.freshnessSec);
+    const maxAge = maxAgeFor(q.def_id ?? q.source_id);
+    const fresh = isFresh(Date.parse(q.fetched_at), nowMs, maxAge);
     const prev = state.prev_prices[q.source_id];
     let change: string | undefined;
     if (prev && q.rial_per_gram) {
@@ -89,6 +101,7 @@ export function buildSnapshot(input: BuildInput): { snapshot: Snapshot; state: C
       source_id: q.source_id,
       value: toValue(q),
       fetched_at_ms: Date.parse(q.fetched_at),
+      max_age_sec: maxAgeFor(q.def_id ?? q.source_id),
     }));
 
   const gold18Summary = summarize(

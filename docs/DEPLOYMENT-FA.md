@@ -56,7 +56,7 @@ npm install --include=optional --no-save @cloudflare/workerd-linux-64@1.20261127
 ```bash
 cd ~/Downloads/goldpulse
 git pull origin main                      # آخرین اصلاحات را بگیرید
-npm test                                  # → 81/81 پاس
+npm test                                  # → 83/83 پاس
 npm --prefix frontend run build           # → dist ساخته می‌شود، بدون TS1010
 cd worker && npx wrangler --version       # → 4.169.0 (یا مشابه)
 cd ..

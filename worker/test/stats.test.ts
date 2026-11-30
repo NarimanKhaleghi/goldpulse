@@ -81,6 +81,17 @@ describe("MAD outliers", () => {
 });
 
 describe("summarize", () => {
+  it("honours a per-source freshness window", () => {
+    const items = [
+      { source_id: "slow", value: Decimal.from("300"), fetched_at_ms: NOW - 240_000, max_age_sec: 360 },
+      { source_id: "fast", value: Decimal.from("310"), fetched_at_ms: NOW - 240_000 },
+    ];
+    const s = summarize(items, { nowMs: NOW, maxAgeSec: 180 });
+    const reasons = Object.fromEntries(s.excluded.map((e) => [e.source_id, e.reason]));
+    expect(s.valid.map((v) => v.source_id)).toEqual(["slow"]);
+    expect(reasons.fast).toContain("> 180s");
+  });
+
   it("drops stale, non-positive and outlier values with reasons", () => {
     const items = [
       item("s1", "260000000", 10),

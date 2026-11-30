@@ -120,6 +120,18 @@ Only one USDT source is reachable today; the snapshot therefore carries
 | TGJU references + USDT | tgju (4 quotes, one call) | 120s |
 | Taline references | taline-geram18, taline-geram24 | 300s (LiteSpeed-cached) |
 
+## Freshness per source class
+
+A quote counts as fresh for `max(FRESHNESS_SEC=180s, update_interval + 60s)`:
+
+| Class | Interval | Freshness window |
+|---|---|---|
+| Global exchanges + Iranian platforms | 60s | 180s (global) |
+| TGJU references + USDT | 120s | 180s (global) |
+| Taline references | 300s | **360s** |
+
+Without this, Taline would be "stale" for 120s of every 300s cycle and the 24k average would flap between 2 and 1 sources.
+
 ## Verification checklist for adding a platform
 
 1. Find the real purchase page (not an aggregator) and confirm buy/sell price, karat, weight unit,

@@ -76,6 +76,19 @@ describe("buildSnapshot", () => {
     expect(snapshot.gold18.excluded.some((e) => e.source_id === "b")).toBe(true);
   });
 
+  it("keeps a slow source fresh within its own interval (taline 300s)", () => {
+    // Taline publishes every 300s; a flat 180s window would drop its 24k quote
+    // for two minutes of every cycle and flip gold24 between 2 and 1 sources.
+    const state = stateWith([
+      q({ source_id: "tgju-geram24", kind: "gold_ref", purity: 24, rial_per_gram: "354134000", fetched_at: AGE(100) }),
+      q({ source_id: "taline-geram24", kind: "gold_ref", purity: 24, rial_per_gram: "353540000", fetched_at: AGE(250) }),
+    ]);
+    const { snapshot } = buildSnapshot({ state, nowMs: NOW, updateIntervalSec: 60, freshnessSec: 180, cycleId: "t", cycleDurationMs: 900 });
+    expect(snapshot.gold24.valid_count).toBe(2);
+    expect(snapshot.gold24.excluded).toEqual([]);
+    expect(snapshot.platforms.find((p) => p.source_id === "taline-geram24")?.status).toBe("ok");
+  });
+
   it("computes the theoretical 18k price from XAUT and USDT averages", () => {
     const state = stateWith([
       q({ source_id: "bybit", kind: "global_xaut", usdt_per_ozt: "3650.5", raw_price: "3650.5", raw_currency: "USDT", raw_unit: "ozt" }),
