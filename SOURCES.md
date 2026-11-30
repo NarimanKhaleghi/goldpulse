@@ -31,6 +31,13 @@
 
 MEXC was probed and has no XAUTUSDT market (`invalid symbol`) — excluded, not guessed.
 
+**Known flakiness (observed 2026-11-29/30):** `api.bybit.com` intermittently returns **HTTP 403** to
+Cloudflare egress while succeeding from other networks. The circuit breaker limits it to one probe
+per 120 s, the XAUT average simply continues with the remaining exchanges, and the System tab shows
+the failing source honestly. It is intentionally **left enabled** because it does succeed for long
+stretches (4 exchanges in the average) and recovers on its own. OKX occasionally answers 429
+(`RATE_LIMITED`, retryable) for the same reason — same handling.
+
 ### Registered but blocked from Cloudflare egress (disabled)
 
 | source_id | Exchange | Observed status | Reason |
