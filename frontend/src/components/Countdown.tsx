@@ -6,16 +6,22 @@ interface Props {
   serverTime: string;
   mode: DigitMode;
   onDue: () => void;
+  /** true while the very first fetch of this page load is still in flight */
+  pending?: boolean;
 }
 
-type Phase = "normal" | "waiting" | "delayed";
+type Phase = "normal" | "syncing" | "waiting" | "delayed";
 
 /**
  * Countdown to the next collection cycle, driven locally in the browser.
  * Clock skew vs the server is compensated from meta.server_time.
  * Never goes negative: it switches to "waiting" then "delayed".
+ *
+ * `pending` matters on a cold start: the first paint may come from
+ * localStorage, so an hour-old snapshot must not be presented as a cron
+ * delay before the network answer arrives.
  */
-export function Countdown({ nextCycleAt, serverTime, mode, onDue }: Props) {
+export function Countdown({ nextCycleAt, serverTime, mode, onDue, pending = false }: Props) {
   const skew = useRef(Date.parse(serverTime) - Date.now());
   const target = useRef(Date.parse(nextCycleAt) + skew.current);
   const [remaining, setRemaining] = useState(() => target.current - Date.now());
@@ -40,7 +46,7 @@ export function Countdown({ nextCycleAt, serverTime, mode, onDue }: Props) {
     return () => clearInterval(t);
   }, [onDue]);
 
-  const phase: Phase = remaining > 0 ? "normal" : remaining > -20_000 ? "waiting" : "delayed";
+  const phase: Phase = remaining > 0 ? "normal" : pending ? "syncing" : remaining > -20_000 ? "waiting" : "delayed";
   const delaySec = Math.floor(-remaining / 1000);
 
   return (
@@ -51,6 +57,7 @@ export function Countdown({ nextCycleAt, serverTime, mode, onDue }: Props) {
           <span className="countdown-value">{formatCountdown(remaining, mode)}</span>
         </>
       )}
+      {phase === "syncing" && <span className="countdown-waiting">در حال دریافت داده تازه…</span>}
       {phase === "waiting" && <span className="countdown-waiting">در انتظار داده جدید…</span>}
       {phase === "delayed" && (
         <span className="countdown-delayed">

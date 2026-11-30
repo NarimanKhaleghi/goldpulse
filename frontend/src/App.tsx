@@ -112,6 +112,7 @@ export default function App() {
                 serverTime={snapshot.meta.server_time}
                 mode={mode}
                 onDue={() => feed.refresh()}
+                pending={feed.state === "loading"}
               />
               <LastUpdated snapshot={snapshot} mode={mode} nowMs={nowMs} />
             </div>

@@ -58,6 +58,26 @@ describe("MAD outliers", () => {
   it("skips small samples", () => {
     expect(madOutliers(["100", "200"].map((v) => Decimal.from(v))).flagged).toEqual([]);
   });
+
+  it("does not drop a real platform that is 0.35% off the median (3 samples)", () => {
+    // Live regression 2026-11-29: azki 265,000,000 / gerami 264,902,530 /
+    // hamrahgold 265,920,000 were treated as [kept, kept, outlier] because the
+    // MAD collapsed to ~97k on two nearly identical prices.
+    const vals = ["265000000", "264902530", "265920000"].map((v) => Decimal.from(v));
+    expect(madOutliers(vals).flagged).toEqual([]);
+  });
+
+  it("still flags an extreme value once there are enough samples", () => {
+    const vals = ["260000000", "259000000", "261000000", "260500000", "999999999"].map((v) => Decimal.from(v));
+    expect(madOutliers(vals).flagged).toEqual([4]);
+  });
+
+  it("requires a material relative deviation, not just a high Z-score", () => {
+    // 2% away from the median with a tight MAD: statistically loud, economically
+    // meaningless for gold prices.
+    const vals = ["100", "100.5", "102", "100.2", "100.1"].map((v) => Decimal.from(v));
+    expect(madOutliers(vals).flagged).toEqual([]);
+  });
 });
 
 describe("summarize", () => {

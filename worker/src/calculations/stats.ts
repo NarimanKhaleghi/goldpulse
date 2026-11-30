@@ -61,11 +61,27 @@ export function median(values: Decimal[]): Decimal {
 /**
  * Modified Z-score outlier detection:
  *   M_i = 0.6745 * (x_i - median) / MAD ; flag |M_i| > threshold (3.5).
- * Returns indices of flagged items plus the computed MAD (0 when all values
- * are identical, in which case nothing is flagged).
+ *
+ * Two guards keep this honest on the small samples this project actually has:
+ *  - MAD is meaningless below `minSamples` (default 4) values: with 3 quotes,
+ *    two nearly identical prices collapse the MAD and a 0.3% difference looks
+ *    like a 6-sigma outlier. Below the minimum we rely on the per-source
+ *    `sanity` bounds in the registry instead.
+ *  - A value must also be at least `minRelativeDeviation` (default 5%) away
+ *    from the median, so statistically "significant" but economically trivial
+ *    deviations are never dropped.
+ *
+ * Returns indices of flagged items plus the computed MAD (0 when nothing is
+ * evaluated or all values are identical).
  */
-export function madOutliers(values: Decimal[], threshold = 3.5): { flagged: number[]; mad: Decimal } {
-  if (values.length < 3) return { flagged: [], mad: Decimal.zero() };
+export function madOutliers(
+  values: Decimal[],
+  threshold = 3.5,
+  opts: { minSamples?: number; minRelativeDeviation?: string } = {}
+): { flagged: number[]; mad: Decimal } {
+  const minSamples = Math.max(3, opts.minSamples ?? 4);
+  const minRelDev = Decimal.from(opts.minRelativeDeviation ?? "0.05");
+  if (values.length < minSamples) return { flagged: [], mad: Decimal.zero() };
   const med = median(values);
   const devs = values.map((v) => v.sub(med).abs());
   const mad = median(devs);
@@ -74,7 +90,8 @@ export function madOutliers(values: Decimal[], threshold = 3.5): { flagged: numb
   const flagged: number[] = [];
   devs.forEach((d, i) => {
     const z = d.mul(c).div(mad);
-    if (z.gt(Decimal.from(threshold))) flagged.push(i);
+    const relDev = med.isZero() ? Decimal.zero() : d.div(med.abs());
+    if (z.gt(Decimal.from(threshold)) && relDev.gt(minRelDev)) flagged.push(i);
   });
   return { flagged, mad };
 }
@@ -112,7 +129,7 @@ export function summarize(
       excluded.push({
         source_id: it.source_id,
         value: it.value.toString(),
-        reason: `outlier: modified Z-score > ${opts.outlierThreshold ?? 3.5} (MAD test)`,
+        reason: `outlier: modified Z-score > ${opts.outlierThreshold ?? 3.5} and >5% from median (MAD test)`,
       });
       return false;
     }

@@ -17,7 +17,7 @@ per-minute Cron Trigger, Durable Object storage and edge caching.
 - 6 dashboard tabs: 18k platforms · 24k digital gold · unified 18k-equivalent comparison · global ounce · USDT/IRR · system health
 - Headline cards: XAUT average, domestic 18k average, **theoretical global 18k price** + domestic premium/discount badge
 - Exact arithmetic: BigInt fixed-point decimals (scale 8, half-even) — Toman↔Rial ×10, mg→g ×1000, misqal 4.6083 g, troy ounce 31.1034768 g, 18↔24 karat — all unit-tested against independent Python-Decimal references
-- Smart averaging: freshness windows, sanity bounds, **MAD outlier detection with published exclusion reasons** (it even caught a real ×10 unit error during live testing), median, low-sample warnings
+- Smart averaging: freshness windows, sanity bounds, **MAD outlier detection with published exclusion reasons** (it even caught a real ×10 unit error during live testing), median, low-sample warnings. The MAD test is only applied from 4 samples up and only when a value is also ≥5% away from the median — with 3 quotes it would otherwise drop a legitimate platform for being 0.3% off.
 - Resilience: per-source timeout/byte-cap, exponential backoff + jitter, circuit breaker with half-open probing, per-cycle subrequest budget, DO lock against cron overlap
 - Professional RTL UI (Vazirmatn, dark/light, Persian/English digits), sortable tables → card layout on mobile, countdown to next cycle (skew-corrected, never negative), offline banner with honest data age
 - Real PWA: installable (Chromium prompt + iOS visual guide), offline shell, `app-config.json` runtime API URL
@@ -46,7 +46,7 @@ The Worker is served from the custom domain `goldpulse.thepm.ir`; `*.workers.dev
 ## Quick start
 
 ```bash
-npm install && npm test                    # 78 tests, all green
+npm install && npm test                    # 81 tests, all green
 cd worker && npx wrangler login && npx wrangler deploy
 # → prints the workers.dev hostname; attach a custom domain for a stable URL
 ```
@@ -87,7 +87,7 @@ SOURCES.md  full source research registry   · COST-ANALYSIS.md free-tier budget
 
 ## Testing
 
-- `npm test` — 78 Vitest tests: decimal/units/purity/ounce math vs Python-Decimal references,
+- `npm test` — 81 Vitest tests: decimal/units/purity/ounce math vs Python-Decimal references,
   stats (freshness, MAD, mean/median), every parser against **real captured fixtures**, registry
   constraints (subrequest budget, timeouts, byte caps), snapshot aggregation rules.
 - Type-safe end to end (`tsc --noEmit` in worker and frontend), frontend production build verified.

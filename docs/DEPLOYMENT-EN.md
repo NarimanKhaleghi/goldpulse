@@ -15,7 +15,7 @@
 git clone https://github.com/NarimanKhaleghi/goldpulse.git
 cd goldpulse
 npm install                      # typescript + vitest
-npm test                         # 78 calculation/parser/collector/API tests must pass
+npm test                         # 81 calculation/parser/collector/API tests must pass
 
 npm --prefix frontend install
 npm --prefix frontend run typecheck
